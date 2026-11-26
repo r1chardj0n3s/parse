@@ -246,3 +246,29 @@ def test_d_type_space_sign_with_base_prefix():
             assert parse.parse("{:d}", string)[0] == value, string
     assert parse.parse("a {:d} b", "a  0x1F b")[0] == 0x1F
     assert parse.parse("{:d}", " 12")[0] == 12
+
+
+def test_d_type_grouping_separator_between_digits():
+    # the grouping separator went into the digit class, so a d field matched
+    # runs that are not numbers: int_convert strips the separators, so "1,,2"
+    # came back as 12 and "," reached int("") and raised ValueError
+    for grouping in ",_":
+        fmt = "{:" + grouping + "d}"
+        for string in (
+            grouping,
+            grouping * 5,
+            "1" + grouping,
+            grouping + "1",
+            "1" + grouping * 2 + "2",
+            "0x" + grouping * 2,
+        ):
+            assert parse.parse(fmt, string) is None, string
+        assert parse.search(fmt, "spam " + grouping + " spam") is None
+        assert list(parse.findall(fmt, "spam " + grouping + " spam")) == []
+
+        # grouped numbers still parse, including a separator after the base
+        # prefix as int() accepts it
+        assert parse.parse(fmt, "1" + grouping + "234")[0] == 1234
+        assert parse.parse(fmt, "-1" + grouping + "234")[0] == -1234
+        assert parse.parse(fmt, "1000")[0] == 1000
+        assert parse.parse(fmt, "0x" + grouping + "ff")[0] == 255
