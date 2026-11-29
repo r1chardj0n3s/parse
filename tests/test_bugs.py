@@ -246,3 +246,10 @@ def test_d_type_space_sign_with_base_prefix():
             assert parse.parse("{:d}", string)[0] == value, string
     assert parse.parse("a {:d} b", "a  0x1F b")[0] == 0x1F
     assert parse.parse("{:d}", " 12")[0] == 12
+
+
+def test_leading_underscore_field_name_issue296():
+    r = parse.parse("{_value}", "hi")
+    assert r is not None
+    assert r.fixed == ()
+    assert r.named == {"_value": "hi"}
