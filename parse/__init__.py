@@ -143,6 +143,9 @@ class FixedTzOffset(tzinfo):
             return NotImplemented
         return self._name == other._name and self._offset == other._offset
 
+    def __hash__(self):
+        return hash((self._name, self._offset))
+
 
 MONTHS_MAP = {
     "Jan": 1,

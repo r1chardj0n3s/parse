@@ -544,6 +544,13 @@ def test_max_timezone_hours():
     assert r[0].utcoffset() == timedelta(hours=23, minutes=59)
 
 
+def test_fixed_tz_offset_is_hashable():
+    tz = parse.parse("{:tt}", "12:00 +0100")[0].tzinfo
+    assert hash(tz) == hash(parse.FixedTzOffset(60, "+0100"))
+    assert len({tz, parse.FixedTzOffset(60, "+0100")}) == 1
+    assert tz != parse.FixedTzOffset(60, "+0200")
+
+
 def test_datetimes():
     def y(fmt, s, e, tz=None):
         p = parse.compile(fmt)
