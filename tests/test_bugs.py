@@ -246,3 +246,34 @@ def test_d_type_space_sign_with_base_prefix():
             assert parse.parse("{:d}", string)[0] == value, string
     assert parse.parse("a {:d} b", "a  0x1F b")[0] == 0x1F
     assert parse.parse("{:d}", " 12")[0] == 12
+
+
+def test_align_equals_fill_with_float_types():
+    # the align "=" fill run is captured along with the value, and float()
+    # and Decimal() take neither a fill character nor the padded "nan" /
+    # "inf" that format() writes, so parse() raised out of the conversion
+    for type in "fFeEgG":
+        for fill in ("0", "x", "*", " ", "."):
+            for value in (1.5, -0.5):
+                spec = fill + "=16" + type
+                string = format(value, spec)
+                result = parse.parse("{:" + spec + "}", string)
+                assert result is not None, string
+                assert float(result[0]) == value, string
+
+    # what format() writes for a padded nan or inf
+    assert str(parse.parse("{:0=10f}", "0000000nan")[0]) == "nan"
+    assert str(parse.parse("{:0=10e}", "0000000inf")[0]) == "inf"
+    assert str(parse.parse("{:0=10g}", "-000000inf")[0]) == "-inf"
+    assert str(parse.parse("{:x=10f}", "xxxxxxxinf")[0]) == "inf"
+    assert str(float(parse.parse("{:0=10F}", "0000000NAN")[0])) == "nan"
+
+    # the percentage type converts with float() as well
+    for fill in ("0", "x", "*", " ", "."):
+        spec = fill + "=16%"
+        assert parse.parse("{:" + spec + "}", format(0.125, spec))[0] == 0.125
+
+    # the run was also built from the raw fill character, so "." matched
+    # anything and "*" left the pattern invalid
+    assert parse.parse("{:.=10d}", "abcde12345") is None
+    assert parse.parse("{:*=10d}", "*****12345")[0] == 12345
