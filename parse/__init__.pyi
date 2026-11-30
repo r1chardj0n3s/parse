@@ -4,6 +4,8 @@ from typing import Any, Callable, Generic, Literal, Protocol, TypeVar, overload
 
 __all__ = ['parse', 'search', 'findall', 'with_pattern']
 
+__version__: str
+
 _T = TypeVar('_T')
 _T_co = TypeVar('_T_co', covariant=True)
 
