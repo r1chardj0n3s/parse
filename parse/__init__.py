@@ -110,8 +110,43 @@ class convert_first:
         return self.converter(string)
 
 
-def percentage(string, match):
-    return float(string[:-1]) / 100.0
+def strip_fill(string, fill):
+    """Drop a leading align "=" fill run from a numeric value.
+
+    The run sits between the sign and the value, where format() also pads
+    "nan" and "inf".
+    """
+    if not fill:
+        return string
+    sign = ""
+    if string[:1] in ("-", "+", " "):
+        sign, string = string[:1], string[1:]
+    # a last fill character stays when the value needs it, either as its only
+    # digit or as a letter of a "nan" / "inf" the fill itself spells into
+    while (
+        len(string) > 1 and string[0] == fill and string.lower() not in ("nan", "inf")
+    ):
+        string = string[1:]
+    return sign + string
+
+
+class float_convert:
+    """Convert a string to a float or a Decimal.
+
+    An align "=" fill run comes off first: float() and Decimal() take
+    neither a fill character nor a padded "nan" / "inf".
+    """
+
+    def __init__(self, converter, fill=""):
+        self.converter = converter
+        self.fill = fill
+
+    def __call__(self, string, match):
+        return self.converter(strip_fill(string, self.fill))
+
+
+def percentage(string, match, fill=""):
+    return float(strip_fill(string[:-1], fill)) / 100.0
 
 
 class FixedTzOffset(tzinfo):
@@ -358,6 +393,14 @@ class RepeatedNameError(ValueError):
 
 # note: {} are handled separately
 REGEX_SAFETY = re.compile(r"([?\\.[\]()*+^$!|])")
+
+
+def quote_fill(fill):
+    """Escape a fill character for use in a regular expression."""
+    if fill in r".\+?*[](){}^$":
+        return "\\" + fill
+    return fill
+
 
 # allowed field types
 ALLOWED_TYPES = set(list("nboxX%fFeEgGwWdDsSl") + ["t" + c for c in "ieahgcts"])
@@ -715,6 +758,11 @@ class Parser(object):
         type = format["type"]
         is_numeric = type and type in "n%fFegdobxEGX"
         conv = self._type_conversions
+        align = format["align"]
+        fill = format["fill"]
+        # an align "=" fill run is captured along with the value, so the
+        # converter has to take it back off
+        pad = (fill or "0") if is_numeric and align == "=" else ""
         if type in self._extra_types:
             type_converter = self._extra_types[type]
             s = getattr(type_converter, "pattern", r".+?")
@@ -743,7 +791,7 @@ class Parser(object):
         elif type == "%":
             s = r"\d+(\.\d+)?%"
             self._group_index += 1
-            conv[group] = percentage
+            conv[group] = partial(percentage, fill=pad)
         elif type in ("f", "F"):
             # precision 0 formats without a decimal point (e.g. format(20.0, ".0f") == "20")
             # Non-capturing group so the shared "[-+ ]?" sign prefix (added below
@@ -754,14 +802,14 @@ class Parser(object):
                 s = r"(?:\d+|nan|NAN|inf|INF)"
             else:
                 s = r"(?:\d*\.\d+|nan|NAN|inf|INF)"
-            conv[group] = convert_first(float if type == "f" else Decimal)
+            conv[group] = float_convert(float if type == "f" else Decimal, pad)
         elif type in ("e", "E"):
             s = r"(?:\d*\.\d+[eE][-+]?\d+|nan|NAN|inf|INF)"
-            conv[group] = convert_first(float)
+            conv[group] = float_convert(float, pad)
         elif type in ("g", "G"):
             s = r"(?:\d+(\.\d+)?([eE][-+]?\d+)?|nan|NAN|inf|INF)"
             self._group_index += 2
-            conv[group] = convert_first(float)
+            conv[group] = float_convert(float, pad)
         elif type == "d":
             if format.get("width"):
                 width = r"{1,%s}" % int(format["width"])
@@ -847,9 +895,6 @@ class Parser(object):
         else:
             s = r".+?"
 
-        align = format["align"]
-        fill = format["fill"]
-
         # handle some numeric-specific things like fill and sign
         if is_numeric:
             # prefix with something (align "=" trumps zero)
@@ -858,7 +903,7 @@ class Parser(object):
                 # configurable fill defaulting to "0"
                 if not fill:
                     fill = "0"
-                s = r"%s*" % fill + s
+                s = r"%s*" % quote_fill(fill) + s
 
             # allow numbers to be prefixed with a sign
             s = r"[-+ ]?" + s
@@ -880,8 +925,7 @@ class Parser(object):
             if not align:
                 align = ">"
 
-        if fill in r".\+?*[](){}^$":
-            fill = "\\" + fill
+        fill = quote_fill(fill)
 
         # an untyped field without a width matches the fill too, so the fill
         # runs and the value can split the same padding many ways, and a string
