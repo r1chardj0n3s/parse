@@ -1,6 +1,7 @@
 import pickle
 import sys
 from copy import deepcopy
+from datetime import date
 from datetime import datetime
 from datetime import time
 
@@ -246,3 +247,20 @@ def test_d_type_space_sign_with_base_prefix():
             assert parse.parse("{:d}", string)[0] == value, string
     assert parse.parse("a {:d} b", "a  0x1F b")[0] == 0x1F
     assert parse.parse("{:d}", " 12")[0] == 12
+
+
+def test_datetime_format_literal_text_is_escaped():
+    # the text around the strptime directives went into the pattern as it was
+    # written, so the separators in "%d.%m.%Y" matched any character at all
+    # and the mismatch only surfaced from inside strptime
+    assert parse.parse("{:%d.%m.%Y}", "01x02x2023") is None
+    assert parse.parse("{:%Y.%m.%d}", "2023\n01\n02") is None
+    assert parse.parse("{:%H:%M:%S.%f}", "10:00:00x123") is None
+
+    # a decoy of that shape no longer hides the date behind it
+    text = "shipped 1x2x2023 and 01.02.2023"
+    assert parse.search("{:%d.%m.%Y}", text)[0] == date(2023, 2, 1)
+
+    # separators that are regex operators are matched literally too
+    assert parse.parse("{:%d*%m*%Y}", "01*02*2023")[0] == date(2023, 2, 1)
+    assert parse.parse("{:%d.%m.%Y}", "01.02.2023")[0] == date(2023, 2, 1)
