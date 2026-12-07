@@ -322,8 +322,13 @@ dt_format_to_regex = {
     "%M": "[0-9]{2}",
     "%S": "[0-9]{2}",
     "%f": "[0-9]{1,6}",
-    # mirrors strptime: sign and minutes are required, "Z" is case-sensitive
-    "%z": "(?:[+-][0-9]{2}:?[0-9]{2}(?::?[0-9]{2})?|(?-i:Z))",
+    # strptime accepts compact and colon-separated offsets with fractional seconds.
+    "%z": (
+        r"(?:[+-][0-9]{2}(?:"
+        r"[0-9]{2}(?:[0-9]{2}(?:\.[0-9]{1,6})?)?"
+        r"|:[0-9]{2}(?::[0-9]{2}(?:\.[0-9]{1,6})?)?"
+        r")|(?-i:Z))"
+    ),
     # "%Z": punt
     "%j": "[0-9]{1,3}",
     "%U": "[0-9]{1,2}",

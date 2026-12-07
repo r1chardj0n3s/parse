@@ -914,19 +914,33 @@ def test_hyphen_inside_field_name_collision_handling():
 
 
 @pytest.mark.skipif(sys.version_info.major == 2, reason="%z is an invalid directive in Python 2")
-@pytest.mark.parametrize('offset', ['+0530', '-0430', '+00:00', '+0000'])
+@pytest.mark.parametrize(
+    'offset', ['+0530', '-0430', '+00:00', '+0000', '+053045.1', '-04:30:15.123456']
+)
 def test_flexible_time_preserves_timezone(offset):
     text = '12:34:56' + offset
     expected = datetime.strptime(text, '%H:%M:%S%z').timetz()
     result = parse.parse('{:%H:%M:%S%z}', text)
     assert result.fixed[0] == expected
     assert result.fixed[0].utcoffset() == expected.utcoffset()
+    result = parse.search('at {:%H:%M:%S%z} ok', 'at %s ok' % text)
+    assert result.fixed[0].utcoffset() == expected.utcoffset()
 
 
 @pytest.mark.skipif(sys.version_info.major == 2, reason="%z is an invalid directive in Python 2")
-@pytest.mark.parametrize('text', ['10:30|0200', '10:30+02', '10:30z'])
+@pytest.mark.parametrize(
+    'text',
+    [
+        '10:30|0200',
+        '10:30+02',
+        '10:30z',
+        '10:30+05:3045',
+        '10:30+0530:45',
+        '10:30+0530.1',
+        '10:30+053045.1234567',
+    ],
+)
 def test_strftime_timezone_rejects_what_strptime_rejects(text):
-    # these used to match the %z pattern and then crash inside strptime
     assert parse.parse('{:%H:%M%z}', text) is None
     assert parse.search('at {:%H:%M%z} ok', 'at %s ok' % text) is None
 
