@@ -636,6 +636,8 @@ def test_datetimes():
     y("a {:te} b", "a Mon, 21 Nov 2011 10:21:36 +1000 b", aest_d)
     y("a {:te} b", "a Mon, 21 Nov 2011 10:21:36 +10:00 b", aest_d)
     y("a {:te} b", "a 21 Nov 2011 10:21:36 +1000 b", aest_d)
+    y("a {:te} b", "a Mon, 21  Nov 2011 10:21:36 +1000 b", aest_d)
+    y("a {:te} b", "a 21 Nov\r\n 2011 10:21:36 +1000 b", aest_d)
 
     # tg   global (day/month) format datetime
     y("a {:tg} b", "a 21/11/2011 10:21:36 AM +1000 b", aest_d)
