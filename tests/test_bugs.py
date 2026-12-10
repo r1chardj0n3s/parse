@@ -3,6 +3,7 @@ import sys
 from copy import deepcopy
 from datetime import datetime
 from datetime import time
+from decimal import Decimal
 
 import pytest
 
@@ -235,6 +236,25 @@ def test_n_type_rejects_non_ascii_digits():
     assert parse.parse("{:n}", u"\uff11\uff10\uff10") is None
     assert parse.search("total {:n} items", u"total 1,\uff10\uff10\uff10 items") is None
     assert parse.parse("{:n}", "1,000")[0] == 1000
+
+
+def test_decimal_infinity_in_f_types():
+    # a Decimal formats infinity as "Infinity", which the F (Decimal) type
+    # rejected although it accepts the "inf" that a float formats to
+    for value in (Decimal("Infinity"), Decimal("-Infinity")):
+        for spec in ("F", "f", "+F", " F", ".2F", ".0F", ">12F", "<12F"):
+            string = format(value, spec)
+            result = parse.parse("{:" + spec + "}", string)
+            assert result is not None, (spec, string)
+            assert result[0] == value
+    assert parse.parse("{:F}", "INFINITY")[0] == Decimal("Infinity")
+    assert parse.parse("{:f}", "-infinity")[0] == float("-inf")
+    assert parse.parse("{:F}", "Infinity", case_sensitive=True)[0].is_infinite()
+    assert parse.search("{:F}", "x Infinity y")[0] == Decimal("Infinity")
+    assert parse.search("{:F} y", "x Infinity y")[0] == Decimal("Infinity")
+    assert parse.parse("{:F}", "Infinit") is None
+    nan = parse.parse("{:F}", format(Decimal("NaN"), "F"), case_sensitive=True)
+    assert nan[0].is_nan()
 
 
 def test_d_type_space_sign_with_base_prefix():
