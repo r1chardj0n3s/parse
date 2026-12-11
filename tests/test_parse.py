@@ -483,6 +483,22 @@ def test_flexible_dates_j():
     assert r.named["dt"] == date(2023, 1, 9)
 
 
+def test_flexible_dates_literal_text_is_escaped():
+    # regex metacharacters in the literal text of a datetime format reached
+    # the compiled pattern raw, so "." matched any character and brackets or
+    # parens were never matched at all
+    r = parse.parse("{dt:%d.%m.%Y}", "01.02.2024")
+    assert r.named["dt"] == date(2024, 2, 1)
+
+    assert parse.parse("{dt:%d.%m.%Y}", "01/02/2024") is None
+
+    r = parse.parse("{dt:[%d/%b/%Y]}", "[21/Nov/2011]")
+    assert r.named["dt"] == date(2011, 11, 21)
+
+    r = parse.parse("{dt:(%H:%M)}", "(10:26)")
+    assert r.named["dt"] == time(10, 26)
+
+
 def test_flexible_dates_year_current_year_inferred():
     r = parse.parse("{dt:%j}", "9")
     assert r.named["dt"] == date(datetime.today().year, 1, 9)
