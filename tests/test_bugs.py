@@ -246,3 +246,15 @@ def test_d_type_space_sign_with_base_prefix():
             assert parse.parse("{:d}", string)[0] == value, string
     assert parse.parse("a {:d} b", "a  0x1F b")[0] == 0x1F
     assert parse.parse("{:d}", " 12")[0] == 12
+
+
+def test_microsecond_format_spec_is_not_numeric():
+    # the numeric-type test was a substring match against "n%fFegdobxEGX", so
+    # the datetime spec "%f" was read as a numeric field and picked up the
+    # "[-+ ]?" sign prefix that strftime("%f") never writes
+    assert parse.parse("{:%f}", "-123") is None
+    assert parse.parse("{:%f}", "+123") is None
+    assert parse.parse("{:%f}", " 123") is None
+    assert parse.parse("{:%f}", "123")[0] == time(0, 0, 0, 123000)
+    r = parse.search("usec {:%f}", "usec -5 and usec 123")
+    assert r[0] == time(0, 0, 0, 123000)

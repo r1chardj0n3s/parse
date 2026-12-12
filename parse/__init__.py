@@ -362,6 +362,9 @@ REGEX_SAFETY = re.compile(r"([?\\.[\]()*+^$!|])")
 # allowed field types
 ALLOWED_TYPES = set(list("nboxX%fFeEgGwWdDsSl") + ["t" + c for c in "ieahgcts"])
 
+# the types whose value may carry a sign and an align "=" fill run
+NUMERIC_TYPES = set("n%fFegdobxEGX")
+
 
 def extract_format(format, extra_types):
     """Pull apart the format [[fill]align][sign][0][width][grouping][.precision][type]"""
@@ -713,7 +716,7 @@ class Parser(object):
 
         # figure type conversions, if any
         type = format["type"]
-        is_numeric = type and type in "n%fFegdobxEGX"
+        is_numeric = type in NUMERIC_TYPES
         conv = self._type_conversions
         if type in self._extra_types:
             type_converter = self._extra_types[type]
