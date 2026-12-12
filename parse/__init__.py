@@ -346,7 +346,7 @@ def get_regex_for_datetime_format(format_):
     """
     # Replace all format symbols with their regex patterns, escaping the
     # literal text around them so that regex metacharacters in it (the "."
-    # in "%d.%m.%Y", the brackets in "[%d/%b/%Y]") are matched literally.
+    # separators of "%d.%m.%Y", say) are matched literally.
     parts = []
     pos = 0
     for match in dt_format_symbols_re.finditer(format_):
