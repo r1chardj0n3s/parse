@@ -483,6 +483,15 @@ def test_flexible_dates_j():
     assert r.named["dt"] == date(2023, 1, 9)
 
 
+def test_flexible_dates_literal_text_is_escaped():
+    # the "." separators reached the compiled pattern raw, so they matched any
+    # character and strptime then raised out of parse() instead of None
+    r = parse.parse("{dt:%d.%m.%Y}", "01.02.2024")
+    assert r.named["dt"] == date(2024, 2, 1)
+
+    assert parse.parse("{dt:%d.%m.%Y}", "01/02/2024") is None
+
+
 def test_flexible_dates_year_current_year_inferred():
     r = parse.parse("{dt:%j}", "9")
     assert r.named["dt"] == date(datetime.today().year, 1, 9)

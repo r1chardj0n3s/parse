@@ -344,8 +344,17 @@ def get_regex_for_datetime_format(format_):
     Returns:
         str: A regex pattern corresponding to the datetime format string.
     """
-    # Replace all format symbols with their regex patterns.
-    return dt_format_symbols_re.sub(lambda m: dt_format_to_regex[m.group(0)], format_)
+    # Replace all format symbols with their regex patterns, escaping the
+    # literal text around them so that regex metacharacters in it (the "."
+    # separators of "%d.%m.%Y", say) are matched literally.
+    parts = []
+    pos = 0
+    for match in dt_format_symbols_re.finditer(format_):
+        parts.append(re.escape(format_[pos : match.start()]))
+        parts.append(dt_format_to_regex[match.group(0)])
+        pos = match.end()
+    parts.append(re.escape(format_[pos:]))
+    return "".join(parts)
 
 
 class TooManyFields(ValueError):
