@@ -258,3 +258,10 @@ def test_width_limits_hex_octal_binary_fields():
     assert r["y"] == 9
     r = parse.parse("{x:05b}", "00101")
     assert r["x"] == 5
+
+
+def test_width_over_limit_hex_binary_fields_do_not_match():
+    # width is an exact-or-shorter limit for "x"/"o"/"b", matching "d":
+    # a value wider than the width does not match instead of parsing in full
+    assert parse.parse("{:02x}", "abc") is None
+    assert parse.parse("{:04b}", "10101") is None
