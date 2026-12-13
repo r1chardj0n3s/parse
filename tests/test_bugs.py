@@ -277,3 +277,22 @@ def test_align_equals_fill_with_float_types():
     # anything and "*" left the pattern invalid
     assert parse.parse("{:.=10d}", "abcde12345") is None
     assert parse.parse("{:*=10d}", "*****12345")[0] == 12345
+
+
+def test_align_equals_ambiguous_fill_rejected():
+    # the fill run sits where the sign and the digits go, so a "-" fill can't
+    # be told from a negative sign and a non-zero digit fill can't be told
+    # from a digit of the value: format(5.0, "-=10f") and format(-5.0, "-=10f")
+    # are both "--5.000000", and format(5.0, "5=10f") is "555.000000"
+    for fill in "-123456789":
+        for type in "fFeEgG%dnboxX":
+            spec = "{:" + fill + "=10" + type + "}"
+            with pytest.raises(ValueError):
+                parse.parse(spec, "")
+
+    # "0" stays, since dropping a leading zero never changes the value, and
+    # only the align "=" run sits where the sign and the digits go
+    assert parse.parse("{:0=10f}", format(5.0, "0=10f"))[0] == 5.0
+    assert parse.parse("{:-<10f}", format(5.0, "-<10f"))[0] == 5.0
+    # a non-numeric field keeps the fill out of the capture group
+    assert parse.parse("{:-=10l}", "abcdefghij")[0] == "abcdefghij"

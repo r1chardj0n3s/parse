@@ -402,6 +402,14 @@ def quote_fill(fill):
     return fill
 
 
+# An align "=" fill run sits between the sign and the digits, so these fills
+# cannot be told apart from the value they pad: format(5.0, "-=10f") and
+# format(-5.0, "-=10f") are both "--5.000000", and "5=10f" pads 5.0 into
+# "555.000000". "0" is the exception among the digits, since dropping a
+# leading zero never changes the value.
+AMBIGUOUS_FILLS = frozenset("-123456789")
+
+
 # allowed field types
 ALLOWED_TYPES = set(list("nboxX%fFeEgGwWdDsSl") + ["t" + c for c in "ieahgcts"])
 
@@ -760,6 +768,10 @@ class Parser(object):
         conv = self._type_conversions
         align = format["align"]
         fill = format["fill"]
+        if is_numeric and align == "=" and fill in AMBIGUOUS_FILLS:
+            raise ValueError(
+                'fill %r cannot be parsed with align "=" and a numeric type' % fill
+            )
         # an align "=" fill run is captured along with the value, so the
         # converter has to take it back off
         pad = (fill or "0") if is_numeric and align == "=" else ""
