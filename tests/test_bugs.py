@@ -246,3 +246,15 @@ def test_d_type_space_sign_with_base_prefix():
             assert parse.parse("{:d}", string)[0] == value, string
     assert parse.parse("a {:d} b", "a  0x1F b")[0] == 0x1F
     assert parse.parse("{:d}", " 12")[0] == 12
+
+
+def test_width_limits_hex_octal_binary_fields():
+    # issue 149: width was honoured for "d" but ignored for "x"/"o"/"b"
+    r = parse.parse("{x:03x}{y:03x}", "001002")
+    assert r["x"] == 1
+    assert r["y"] == 2
+    r = parse.parse("{x:03o}{y:03o}", "010011")
+    assert r["x"] == 8
+    assert r["y"] == 9
+    r = parse.parse("{x:05b}", "00101")
+    assert r["x"] == 5
