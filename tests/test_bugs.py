@@ -246,3 +246,53 @@ def test_d_type_space_sign_with_base_prefix():
             assert parse.parse("{:d}", string)[0] == value, string
     assert parse.parse("a {:d} b", "a  0x1F b")[0] == 0x1F
     assert parse.parse("{:d}", " 12")[0] == 12
+
+
+def test_align_equals_fill_with_float_types():
+    # the align "=" fill run is captured along with the value, and float()
+    # and Decimal() take neither a fill character nor the padded "nan" /
+    # "inf" that format() writes, so parse() raised out of the conversion
+    for type in "fFeEgG":
+        for fill in ("0", "x", "*", " ", "."):
+            for value in (1.5, -0.5):
+                spec = fill + "=16" + type
+                string = format(value, spec)
+                result = parse.parse("{:" + spec + "}", string)
+                assert result is not None, string
+                assert float(result[0]) == value, string
+
+    # what format() writes for a padded nan or inf
+    assert str(parse.parse("{:0=10f}", "0000000nan")[0]) == "nan"
+    assert str(parse.parse("{:0=10e}", "0000000inf")[0]) == "inf"
+    assert str(parse.parse("{:0=10g}", "-000000inf")[0]) == "-inf"
+    assert str(parse.parse("{:x=10f}", "xxxxxxxinf")[0]) == "inf"
+    assert str(float(parse.parse("{:0=10F}", "0000000NAN")[0])) == "nan"
+
+    # the percentage type converts with float() as well
+    for fill in ("0", "x", "*", " ", "."):
+        spec = fill + "=16%"
+        assert parse.parse("{:" + spec + "}", format(0.125, spec))[0] == 0.125
+
+    # the run was also built from the raw fill character, so "." matched
+    # anything and "*" left the pattern invalid
+    assert parse.parse("{:.=10d}", "abcde12345") is None
+    assert parse.parse("{:*=10d}", "*****12345")[0] == 12345
+
+
+def test_align_equals_ambiguous_fill_rejected():
+    # the fill run sits where the sign and the digits go, so a "-" fill can't
+    # be told from a negative sign and a non-zero digit fill can't be told
+    # from a digit of the value: format(5.0, "-=10f") and format(-5.0, "-=10f")
+    # are both "--5.000000", and format(5.0, "5=10f") is "555.000000"
+    for fill in "-123456789":
+        for type in "fFeEgG%dnboxX":
+            spec = "{:" + fill + "=10" + type + "}"
+            with pytest.raises(ValueError):
+                parse.parse(spec, "")
+
+    # "0" stays, since dropping a leading zero never changes the value, and
+    # only the align "=" run sits where the sign and the digits go
+    assert parse.parse("{:0=10f}", format(5.0, "0=10f"))[0] == 5.0
+    assert parse.parse("{:-<10f}", format(5.0, "-<10f"))[0] == 5.0
+    # a non-numeric field keeps the fill out of the capture group
+    assert parse.parse("{:-=10l}", "abcdefghij")[0] == "abcdefghij"
