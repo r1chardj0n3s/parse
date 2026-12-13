@@ -264,3 +264,20 @@ def test_datetime_format_literal_text_is_escaped():
     # separators that are regex operators are matched literally too
     assert parse.parse("{:%d*%m*%Y}", "01*02*2023")[0] == date(2023, 2, 1)
     assert parse.parse("{:%d.%m.%Y}", "01.02.2023")[0] == date(2023, 2, 1)
+
+
+def test_datetime_format_double_percent():
+    # "%%" is one literal "%" to strptime, but the scan used to miss the pair:
+    # the second "%" was read as the start of the next directive
+    assert parse.parse("{:%d%% %m.%Y}", "05% 06.2023")[0] == date(2023, 6, 5)
+    assert datetime.strptime("05% 06.2023", "%d%% %m.%Y").date() == date(2023, 6, 5)
+
+    # and in "%%d" the day directive was found at the second character, where
+    # strptime reads a literal "%d"
+    assert parse.parse("{:%%d %Y}", "%d 2023")[0] == date(2023, 1, 1)
+    assert parse.parse("{:%%d %Y}", "%5 2023") is None
+
+    # a literal percent is not a directive, so a spec holding nothing else is
+    # still not a datetime format
+    with pytest.raises(ValueError):
+        parse.parse("{:%%}", "%")
