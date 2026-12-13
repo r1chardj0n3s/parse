@@ -421,6 +421,13 @@ def extract_format(format, extra_types):
     return locals()
 
 
+def _width_quantifier(format):
+    # like the "d" type: a width bounds how many digits a field may match (#149)
+    if format.get("width"):
+        return r"{1,%s}" % int(format["width"])
+    return "+"
+
+
 PARSE_RE = re.compile(r"({{|}}|{[\w-]*(?:\.[\w-]+|\[[^]]+])*(?::[^}]+)?})")
 
 
@@ -729,15 +736,15 @@ class Parser(object):
             self._group_index += 1
             conv[group] = int_convert(10)
         elif type == "b":
-            s = r"(0[bB])?[01]+"
+            s = r"(0[bB])?[01]%s" % _width_quantifier(format)
             conv[group] = int_convert(2)
             self._group_index += 1
         elif type == "o":
-            s = r"(0[oO])?[0-7]+"
+            s = r"(0[oO])?[0-7]%s" % _width_quantifier(format)
             conv[group] = int_convert(8)
             self._group_index += 1
         elif type in ("x", "X"):
-            s = r"(0[xX])?[0-9a-fA-F]+"
+            s = r"(0[xX])?[0-9a-fA-F]%s" % _width_quantifier(format)
             conv[group] = int_convert(16)
             self._group_index += 1
         elif type == "%":
