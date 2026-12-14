@@ -306,28 +306,33 @@ def strf_date_convert(x, _, type):
 
 
 # ref: https://docs.python.org/3/library/datetime.html#strftime-and-strptime-format-codes
+# The numeric patterns mirror the ranges strptime accepts (and datetime can
+# represent), so out-of-range input fails to match instead of matching here and
+# then raising ValueError out of strptime.
 dt_format_to_regex = {
     "%a": "(?:Sun|Mon|Tue|Wed|Thu|Fri|Sat)",
     "%A": "(?:Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday)",
     "%w": "[0-6]",
-    "%d": "[0-9]{1,2}",
+    "%d": "(?:3[01]|[12][0-9]|0[1-9]|[1-9])",
     "%b": "(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)",
     "%B": "(?:January|February|March|April|May|June|July|August|September|October|November|December)",
-    "%m": "[0-9]{1,2}",
+    "%m": "(?:1[0-2]|0[1-9]|[1-9])",
     "%y": "[0-9]{2}",
-    "%Y": "[0-9]{4}",
-    "%H": "[0-9]{1,2}",
-    "%I": "[0-9]{1,2}",
+    # year 0 has no datetime representation
+    "%Y": "(?!0000)[0-9]{4}",
+    "%H": "(?:2[0-3]|[01][0-9]|[0-9])",
+    "%I": "(?:1[0-2]|0[1-9]|[1-9])",
     "%p": "(?:AM|PM)",
-    "%M": "[0-9]{2}",
-    "%S": "[0-9]{2}",
+    "%M": "[0-5][0-9]",
+    # strptime takes a leap second here, datetime cannot represent one
+    "%S": "[0-5][0-9]",
     "%f": "[0-9]{1,6}",
     # mirrors strptime: sign and minutes are required, "Z" is case-sensitive
-    "%z": "(?:[+-][0-9]{2}:?[0-9]{2}(?::?[0-9]{2})?|(?-i:Z))",
+    "%z": "(?:[+-](?:2[0-3]|[01][0-9]):?[0-5][0-9](?::?[0-5][0-9])?|(?-i:Z))",
     # "%Z": punt
-    "%j": "[0-9]{1,3}",
-    "%U": "[0-9]{1,2}",
-    "%W": "[0-9]{1,2}",
+    "%j": "(?:36[0-6]|3[0-5][0-9]|[12][0-9][0-9]|0[1-9][0-9]|00[1-9]|[1-9][0-9]|0[1-9]|[1-9])",
+    "%U": "(?:5[0-3]|[0-4][0-9]|[0-9])",
+    "%W": "(?:5[0-3]|[0-4][0-9]|[0-9])",
 }
 
 # Compile a regular expression pattern that matches any date/time format symbol.

@@ -924,7 +924,10 @@ def test_flexible_time_preserves_timezone(offset):
 
 
 @pytest.mark.skipif(sys.version_info.major == 2, reason="%z is an invalid directive in Python 2")
-@pytest.mark.parametrize('text', ['10:30|0200', '10:30+02', '10:30z'])
+@pytest.mark.parametrize(
+    'text',
+    ['10:30|0200', '10:30+02', '10:30z', '10:30+0060', '10:30+2400', '10:30+00:00:60'],
+)
 def test_strftime_timezone_rejects_what_strptime_rejects(text):
     # these used to match the %z pattern and then crash inside strptime
     assert parse.parse('{:%H:%M%z}', text) is None
@@ -944,3 +947,27 @@ def test_flexible_time_without_timezone_stays_naive():
     result = parse.parse('{:%H:%M:%S}', '12:34:56')
     assert result.fixed[0] == datetime(1900, 1, 1, 12, 34, 56).time()
     assert result.fixed[0].tzinfo is None
+
+
+@pytest.mark.parametrize(
+    ('fmt', 'text'),
+    [
+        ('%Y-%m-%d', '0000-01-01'),
+        ('%Y-%m-%d', '2024-00-01'),
+        ('%Y-%m-%d', '2024-13-01'),
+        ('%Y-%m-%d', '2024-01-00'),
+        ('%Y-%m-%d', '2024-01-32'),
+        ('%H:%M', '24:00'),
+        ('%H:%M', '10:60'),
+        ('%H:%M:%S', '10:30:60'),
+        ('%I %p', '13 PM'),
+        ('%Y/%j', '2024/000'),
+        ('%Y/%j', '2024/367'),
+        ('%Y %U', '2024 54'),
+        ('%Y %W', '2024 54'),
+    ],
+)
+def test_strftime_rejects_out_of_range_fields(fmt, text):
+    # these used to match the generated pattern and then crash inside strptime
+    assert parse.parse('{:%s}' % fmt, text) is None
+    assert parse.search('at {:%s} ok' % fmt, 'at %s ok' % text) is None
