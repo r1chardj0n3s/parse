@@ -144,6 +144,28 @@ class FixedTzOffset(tzinfo):
         return self._name == other._name and self._offset == other._offset
 
 
+# re.IGNORECASE is Unicode aware, so a letter in a pattern also matches the
+# non-ASCII characters that case-fold to it: "i" matches U+0130 and U+0131,
+# "k" matches U+212A and "s" matches U+017F. Neither format() nor strftime
+# writes those, and the conversions below only know the ASCII spellings, so
+# guard every letter that has such a fold. Python 2 does not fold them.
+NON_ASCII_FOLDS = {"i": r"\u0130\u0131", "k": r"\u212a", "s": r"\u017f"}
+
+
+def ascii_word(pattern):
+    """Keep the literal words in a pattern to their ASCII spellings."""
+    if sys.version_info < (3, 6):
+        return pattern
+
+    def guard(match):
+        text = match.group()
+        if text[0] == "\\":
+            return text
+        return "(?!(?-i:[%s]))%s" % (NON_ASCII_FOLDS[text.lower()], text)
+
+    return re.sub(r"\\.|[iIkKsS]", guard, pattern)
+
+
 MONTHS_MAP = {
     "Jan": 1,
     "January": 1,
@@ -169,9 +191,9 @@ MONTHS_MAP = {
     "Dec": 12,
     "December": 12,
 }
-DAYS_PAT = r"(Mon|Tue|Wed|Thu|Fri|Sat|Sun)"
-MONTHS_PAT = r"(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)"
-ALL_MONTHS_PAT = r"(%s)" % "|".join(MONTHS_MAP)
+DAYS_PAT = ascii_word(r"(Mon|Tue|Wed|Thu|Fri|Sat|Sun)")
+MONTHS_PAT = ascii_word(r"(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)")
+ALL_MONTHS_PAT = ascii_word(r"(%s)" % "|".join(MONTHS_MAP))
 TIME_PAT = r"(\d{1,2}:\d{1,2}(:\d{1,2}(\.\d+)?)?)"
 AM_PAT = r"(\s+[AP]M)"
 TZ_PAT = r"(\s+[-+]\d\d?:?\d\d)"
@@ -307,12 +329,14 @@ def strf_date_convert(x, _, type):
 
 # ref: https://docs.python.org/3/library/datetime.html#strftime-and-strptime-format-codes
 dt_format_to_regex = {
-    "%a": "(?:Sun|Mon|Tue|Wed|Thu|Fri|Sat)",
-    "%A": "(?:Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday)",
+    "%a": ascii_word("(?:Sun|Mon|Tue|Wed|Thu|Fri|Sat)"),
+    "%A": ascii_word("(?:Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday)"),
     "%w": "[0-6]",
     "%d": "[0-9]{1,2}",
-    "%b": "(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)",
-    "%B": "(?:January|February|March|April|May|June|July|August|September|October|November|December)",
+    "%b": ascii_word("(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)"),
+    "%B": ascii_word(
+        "(?:January|February|March|April|May|June|July|August|September|October|November|December)"
+    ),
     "%m": "[0-9]{1,2}",
     "%y": "[0-9]{2}",
     "%Y": "[0-9]{4}",
@@ -751,15 +775,15 @@ class Parser(object):
             # it, "[-+ ]?\d*\.\d+|nan|..." would bind the sign to the first branch
             # only, breaking negative parsing. nan/inf match the e/g types too.
             if format.get("precision") == "0":
-                s = r"(?:\d+|nan|NAN|inf|INF)"
+                s = ascii_word(r"(?:\d+|nan|NAN|inf|INF)")
             else:
-                s = r"(?:\d*\.\d+|nan|NAN|inf|INF)"
+                s = ascii_word(r"(?:\d*\.\d+|nan|NAN|inf|INF)")
             conv[group] = convert_first(float if type == "f" else Decimal)
         elif type in ("e", "E"):
-            s = r"(?:\d*\.\d+[eE][-+]?\d+|nan|NAN|inf|INF)"
+            s = ascii_word(r"(?:\d*\.\d+[eE][-+]?\d+|nan|NAN|inf|INF)")
             conv[group] = convert_first(float)
         elif type in ("g", "G"):
-            s = r"(?:\d+(\.\d+)?([eE][-+]?\d+)?|nan|NAN|inf|INF)"
+            s = ascii_word(r"(?:\d+(\.\d+)?([eE][-+]?\d+)?|nan|NAN|inf|INF)")
             self._group_index += 2
             conv[group] = convert_first(float)
         elif type == "d":

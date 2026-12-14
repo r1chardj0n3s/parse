@@ -33,10 +33,8 @@ def test_named_typed():
 def test_numbered():
     _test_expression("{0}", r"(.+?)")
     _test_expression("{0} {1}", r"(.+?) (.+?)")
-    _test_expression(
-        "{0:f} {1:f}",
-        r"([-+ ]?(?:\d*\.\d+|nan|NAN|inf|INF)) ([-+ ]?(?:\d*\.\d+|nan|NAN|inf|INF))",
-    )
+    number = r"([-+ ]?%s)" % parse.ascii_word(r"(?:\d*\.\d+|nan|NAN|inf|INF)")
+    _test_expression("{0:f} {1:f}", "%s %s" % (number, number))
 
 
 def test_bird():

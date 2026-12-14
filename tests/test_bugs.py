@@ -1,6 +1,7 @@
 import pickle
 import sys
 from copy import deepcopy
+from datetime import date
 from datetime import datetime
 from datetime import time
 
@@ -254,3 +255,26 @@ def test_ts_type_rejects_oversized_day():
     assert parse.parse("{:ts}", "Jan " + "9" * 20 + " 12:00:00") is None
     assert parse.parse("{:ts}", "Jan " + "9" * 5000 + " 12:00:00") is None
     assert parse.parse("{:ts}", "Jan 21 12:00:00")[0].day == 21
+
+
+def test_name_patterns_reject_non_ascii_case_folds():
+    # re.IGNORECASE folds the long s into "s" and the dotless i into "i", so a
+    # month name or an "inf" spelled with one matched the pattern and then
+    # raised KeyError, ValueError or InvalidOperation out of parse()
+    long_s = u"\u017f"
+    dotless_i = u"\u0131"
+    assert parse.parse("{:ta}", u"Augu" + long_s + u"t/1/2023") is None
+    assert parse.parse("{:tg}", u"1/Augu" + long_s + u"t/2023") is None
+    assert parse.parse("{:ta}", u"Apr" + dotless_i + u"l/1/2023") is None
+    assert parse.parse("{:te}", u"1 " + long_s + u"ep 2023 10:00:00 +0100") is None
+    assert parse.parse("{:%B %d %Y}", u"Augu" + long_s + u"t 01 2023") is None
+    assert parse.parse("{:%a %d %Y}", long_s + u"un 01 2023") is None
+    for type in "fFeg":
+        assert parse.parse("{:" + type + "}", dotless_i + u"nf") is None
+    assert parse.search("rate {:f}", u"rate " + dotless_i + u"nf and 1.5") is None
+
+    # the ASCII spellings still parse, whatever their case
+    assert parse.parse("{:ta}", "AUGUST/1/2023")[0] == datetime(2023, 8, 1)
+    assert parse.parse("{:%B %d %Y}", "august 01 2023")[0] == date(2023, 8, 1)
+    assert parse.parse("{:f}", "inf")[0] == float("inf")
+    assert parse.parse("{:f}", "INF")[0] == float("inf")
