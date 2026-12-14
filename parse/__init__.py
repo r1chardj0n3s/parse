@@ -335,7 +335,9 @@ dt_format_to_regex = {
 }
 
 # "%%" is a literal percent rather than a directive, so a spec that holds
-# nothing else is not a datetime format.
+# nothing else is not a datetime format. The pairs are dropped before the
+# search as well, otherwise a directive is found inside one: the "%Y" in
+# "%%Y" is a literal percent followed by a literal "Y".
 dt_format_directives = tuple(k for k in dt_format_to_regex if k != "%%")
 
 # Compile a regular expression pattern that matches any date/time format symbol.
@@ -431,7 +433,7 @@ def extract_format(format, extra_types):
         type
         and type not in ALLOWED_TYPES
         and type not in extra_types
-        and not any(k in type for k in dt_format_directives)
+        and not any(k in type.replace("%%", "") for k in dt_format_directives)
     ):
         raise ValueError("format spec %r not recognised" % type)
 
@@ -790,7 +792,7 @@ class Parser(object):
             )
             conv[group] = int_convert()
             # do not specify number base, determine it automatically
-        elif any(k in type for k in dt_format_directives):
+        elif any(k in type.replace("%%", "") for k in dt_format_directives):
             s = get_regex_for_datetime_format(type)
             conv[group] = partial(strf_date_convert, type=type)
             # the generated pattern may contain capture groups of its own, so

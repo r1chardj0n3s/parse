@@ -281,3 +281,12 @@ def test_datetime_format_double_percent():
     # still not a datetime format
     with pytest.raises(ValueError):
         parse.parse("{:%%}", "%")
+
+    # including one where a directive is only there as part of the pair: the
+    # "%Y" in "%%Y" is a literal percent followed by a literal "Y"
+    for spec in ("{:%%Y}", "{:%%d}", "{:%%S}"):
+        with pytest.raises(ValueError):
+            parse.parse(spec, "%Y")
+
+    # but a real directive next to a pair is still recognised
+    assert parse.parse("{:%%Y %Y}", "%Y 2023")[0] == date(2023, 1, 1)
