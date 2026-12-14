@@ -1,7 +1,5 @@
 from decimal import Decimal
 
-import pytest
-
 import parse
 
 
@@ -113,7 +111,7 @@ def test_with_pattern_and_regex_group_count():
     assert_mismatch(parser2, "test liter-30", "unit")
 
 
-def test_with_pattern_and_wrong_regex_group_count_raises_error():
+def test_with_pattern_and_wrong_regex_group_count_is_ignored():
     # -- SPECIAL-CASE:
     # Regex-grouping is used in user-defined type, but wrong value is provided.
     @parse.with_pattern(r"(meter|kilometer)", regex_group_count=1)
@@ -125,18 +123,14 @@ def test_with_pattern_and_wrong_regex_group_count_raises_error():
         return int(text)
 
     # -- CASE: Unnamed-params (affected)
-    # a count of None means it was not given, and is now read off the pattern;
-    # a count that is given and wrong still throws off the fields after it
-    BAD_REGEX_GROUP_COUNTS_AND_ERRORS = [
-        (0, ValueError),
-        (2, IndexError),
-    ]
-    for bad_regex_group_count, error_class in BAD_REGEX_GROUP_COUNTS_AND_ERRORS:
+    # the count is read off the pattern, so a wrong one (or a missing one)
+    # no longer shifts the fields after it
+    BAD_REGEX_GROUP_COUNTS = [None, 0, 2]
+    for bad_regex_group_count in BAD_REGEX_GROUP_COUNTS:
         parse_unit.regex_group_count = bad_regex_group_count  # -- OVERRIDE-HERE
         type_converters = {"Number": parse_number, "Unit": parse_unit}
         parser = parse.Parser("test {:Unit}-{:Number}", type_converters)
-        with pytest.raises(error_class):
-            parser.parse("test meter-10")
+        assert_fixed_match(parser, "test meter-10", ("meter", 10))
 
 
 def test_with_pattern_and_regex_group_count_is_none():

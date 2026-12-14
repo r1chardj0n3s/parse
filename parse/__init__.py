@@ -36,7 +36,7 @@ def with_pattern(pattern, regex_group_count=None):
         >>> parse_number.pattern = r"\d+"
 
     :param pattern: regular expression pattern (as text)
-    :param regex_group_count: Indicates how many regex-groups are in pattern.
+    :param regex_group_count: Unused; the groups are counted off the pattern.
     :return: wrapped function
     """
 
@@ -718,16 +718,15 @@ class Parser(object):
         if type in self._extra_types:
             type_converter = self._extra_types[type]
             s = getattr(type_converter, "pattern", r".+?")
-            regex_group_count = getattr(type_converter, "regex_group_count", None)
-            if regex_group_count is None:
-                # with_pattern()'s regex_group_count is optional, so count the
-                # groups ourselves when it is missing - an undercount leaves
-                # every later field reading some other field's group
-                try:
-                    regex_group_count = re.compile(s).groups
-                except re.error:
-                    regex_group_count = 0
-            self._group_index += regex_group_count
+            # with_pattern()'s regex_group_count is optional and not always
+            # right, so count the groups off the pattern instead - a wrong
+            # count leaves every later field reading some other field's group
+            try:
+                self._group_index += re.compile(s).groups
+            except re.error:
+                # only valid together with the rest of the pattern, e.g. a
+                # (?P=name) backreference to an earlier named field
+                pass
             conv[group] = convert_first(type_converter)
         elif type == "n":
             # [0-9], not \d: int_convert drops any digit outside 0-9
