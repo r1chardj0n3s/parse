@@ -272,10 +272,16 @@ def test_extra_type_pattern_group_count_is_detected():
     r = parse.parse("{:Num} {:Num}", "42 43", {"Num": no_attribute})
     assert (r[0], r[1]) == (42, 43)
 
-    # a declared count is still used as given
-    @parse.with_pattern(r"((\d+))", regex_group_count=2)
-    def declared(text):
-        return int(text)
+    # a declared count is ignored, right or wrong
+    for count in (1, 2, 3):
+        undeclared.regex_group_count = count
+        r = parse.parse("{:Num} {:Num}", "42 43", {"Num": undeclared})
+        assert (r[0], r[1]) == (42, 43), count
 
-    r = parse.parse("{:Num} {:Num}", "42 43", {"Num": declared})
-    assert (r[0], r[1]) == (42, 43)
+    # a pattern that only compiles as part of the whole regex is left alone
+    @parse.with_pattern(r"(?P=word)")
+    def backref(text):
+        return text
+
+    r = parse.parse("{word:w} {:Same}", "ab ab", {"Same": backref})
+    assert (r["word"], r[0]) == ("ab", "ab")
