@@ -331,6 +331,13 @@ def test_numbers():
     y("a {:G} b", "a 1E10 b", 1e10)
     y("a {:G} b", "a 1.0E10 b", 1.0e10)
 
+    # float literals with a trailing dot or no dot before the exponent
+    y("a {:f} b", "a 5. b", 5.0)
+    y("a {:e} b", "a 1e5 b", 100000.0)
+    y("a {:e} b", "a .5e2 b", 50.0)
+    y("a {:g} b", "a 5. b", 5.0)
+    y("a {:g} b", "a .5 b", 0.5)
+
     y("a {:b} b", "a 1000 b", 8)
     y("a {:b} b", "a 0b1000 b", 8)
     y("a {:o} b", "a 12345670 b", int("12345670", 8))
