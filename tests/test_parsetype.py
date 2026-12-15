@@ -1,5 +1,7 @@
 from decimal import Decimal
 
+import pytest
+
 import parse
 
 
@@ -131,6 +133,26 @@ def test_with_pattern_and_wrong_regex_group_count_is_ignored():
         type_converters = {"Number": parse_number, "Unit": parse_unit}
         parser = parse.Parser("test {:Unit}-{:Number}", type_converters)
         assert_fixed_match(parser, "test meter-10", ("meter", 10))
+
+
+def test_with_pattern_regex_group_count_is_deprecated():
+    # the argument is unused now, so passing it warns instead of silently
+    # doing nothing
+    with pytest.warns(DeprecationWarning):
+
+        @parse.with_pattern(r"(meter|kilometer)", regex_group_count=1)
+        def parse_unit(text):
+            return text.strip()
+
+    @parse.with_pattern(r"\d+")
+    def parse_number(text):
+        return int(text)
+
+    # -- CASE: it is still accepted and the following field still lines up
+    parser = parse.Parser(
+        "test {:Unit}-{:Number}", {"Number": parse_number, "Unit": parse_unit}
+    )
+    assert_fixed_match(parser, "test meter-10", ("meter", 10))
 
 
 def test_with_pattern_and_regex_group_count_is_none():

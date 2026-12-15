@@ -3,6 +3,7 @@ from __future__ import absolute_import
 import logging
 import re
 import sys
+import warnings
 from datetime import datetime
 from datetime import time
 from datetime import timedelta
@@ -36,9 +37,17 @@ def with_pattern(pattern, regex_group_count=None):
         >>> parse_number.pattern = r"\d+"
 
     :param pattern: regular expression pattern (as text)
-    :param regex_group_count: Unused; the groups are counted off the pattern.
+    :param regex_group_count: Deprecated and unused; the groups are counted
+        off the pattern.
     :return: wrapped function
     """
+    if regex_group_count is not None:
+        warnings.warn(
+            "the regex_group_count argument of with_pattern() is deprecated"
+            " and unused; the groups are counted off the pattern",
+            DeprecationWarning,
+            stacklevel=2,
+        )
 
     def decorator(func):
         func.pattern = pattern
