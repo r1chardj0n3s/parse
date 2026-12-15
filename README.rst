@@ -403,18 +403,19 @@ A more complete example of a custom type might be:
 
 
 If the type converter ``pattern`` uses regex-grouping (with parenthesis),
-you should indicate this by using the optional ``regex_group_count`` parameter
-in the ``with_pattern()`` decorator:
+the groups are counted off the ``pattern`` itself:
 
 .. code-block:: pycon
 
-    >>> @with_pattern(r'((\d+))', regex_group_count=2)
+    >>> @with_pattern(r'((\d+))')
     ... def parse_number2(text):
     ...    return int(text)
     >>> parse('Answer: {:Number2} {:Number2}', 'Answer: 42 43', {"Number2": parse_number2})
     <Result (42, 43) {}>
 
-Otherwise, this may cause parsing problems with unnamed/fixed parameters.
+The ``regex_group_count`` parameter of ``with_pattern()`` is still accepted for
+backwards compatibility, but it is no longer used and passing it raises a
+``DeprecationWarning``.
 
 
 Potential Gotchas
