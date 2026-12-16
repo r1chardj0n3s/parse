@@ -254,3 +254,23 @@ def test_ts_type_rejects_oversized_day():
     assert parse.parse("{:ts}", "Jan " + "9" * 20 + " 12:00:00") is None
     assert parse.parse("{:ts}", "Jan " + "9" * 5000 + " 12:00:00") is None
     assert parse.parse("{:ts}", "Jan 21 12:00:00")[0].day == 21
+
+
+def test_d_type_grouping_requires_a_digit():
+    # the grouping character went into the digit class instead of being
+    # treated as a separator, so a run of separators matched on its own and
+    # int_convert, which strips them, called int() with an empty string
+    for sep in ",_":
+        spec = "{:" + sep + "d}"
+        assert parse.parse(spec, sep) is None
+        assert parse.parse(spec, sep * 3) is None
+        assert parse.parse(spec, "-" + sep) is None
+        assert parse.parse(spec, "0x" + sep) is None
+        assert parse.search(spec, "a" + sep + "b") is None
+        assert list(parse.findall(spec, "a" + sep + "b" + sep + "c")) == []
+
+    # grouped numbers still parse
+    assert parse.parse("{:,d}", "1,000,000")[0] == 1000000
+    assert parse.parse("{:,d}", "-1,000,000")[0] == -1000000
+    assert parse.parse("{:_d}", "1_000_000")[0] == 1000000
+    assert parse.parse("{:5,d}", "1,000")[0] == 1000
