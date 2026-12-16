@@ -338,6 +338,13 @@ dt_format_to_regex = {
 # Compile a regular expression pattern that matches any date/time format symbol.
 dt_format_symbols_re = re.compile("|".join(dt_format_to_regex))
 
+# Symbols whose pattern can start with a digit. When one of them opens the
+# generated pattern, search() and findall() would otherwise be free to start
+# matching part-way into a longer run of digits and read "32/12" as the 2nd.
+dt_digit_leading_symbols = frozenset(
+    ("%w", "%d", "%m", "%y", "%Y", "%H", "%I", "%M", "%S", "%f", "%j", "%U", "%W")
+)
+
 
 def get_regex_for_datetime_format(format_):
     """
@@ -350,7 +357,11 @@ def get_regex_for_datetime_format(format_):
         str: A regex pattern corresponding to the datetime format string.
     """
     # Replace all format symbols with their regex patterns.
-    return dt_format_symbols_re.sub(lambda m: dt_format_to_regex[m.group(0)], format_)
+    regex = dt_format_symbols_re.sub(lambda m: dt_format_to_regex[m.group(0)], format_)
+    leading = dt_format_symbols_re.match(format_)
+    if leading is not None and leading.group(0) in dt_digit_leading_symbols:
+        regex = r"(?<!\d)" + regex
+    return regex
 
 
 class TooManyFields(ValueError):

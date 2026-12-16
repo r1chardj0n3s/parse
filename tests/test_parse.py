@@ -971,3 +971,17 @@ def test_strftime_rejects_out_of_range_fields(fmt, text):
     # these used to match the generated pattern and then crash inside strptime
     assert parse.parse('{:%s}' % fmt, text) is None
     assert parse.search('at {:%s} ok' % fmt, 'at %s ok' % text) is None
+
+
+def test_strftime_search_does_not_start_inside_a_number():
+    # the leading field is digit-anchored, so an out-of-range value is skipped
+    # whole instead of being re-read from its second digit
+    assert parse.search('{:%d/%m}', '32/12') is None
+    assert [r.fixed[0].day for r in parse.findall('{:%d/%m}', '31/12 32/12 1/1')] == [
+        31,
+        1,
+    ]
+
+
+def test_strftime_adjacent_numeric_fields_still_match():
+    assert parse.parse('{:%Y%m%d}', '20240101').fixed[0] == date(2024, 1, 1)
