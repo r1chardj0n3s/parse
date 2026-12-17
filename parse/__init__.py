@@ -338,10 +338,10 @@ dt_format_to_regex = {
 # Compile a regular expression pattern that matches any date/time format symbol.
 dt_format_symbols_re = re.compile("|".join(dt_format_to_regex))
 
-# Symbols whose pattern can start with a digit. When one of them opens the
-# generated pattern, search() and findall() would otherwise be free to start
-# matching part-way into a longer run of digits and read "32/12" as the 2nd.
-dt_digit_leading_symbols = frozenset(
+# Symbols whose pattern is a run of digits. Without a guard on its edges,
+# search() and findall() are free to start or stop part-way into a longer run
+# and read "32/12" as the 2nd, or "Jan 32" as "Jan 3".
+dt_numeric_symbols = frozenset(
     ("%w", "%d", "%m", "%y", "%Y", "%H", "%I", "%M", "%S", "%f", "%j", "%U", "%W")
 )
 
@@ -356,12 +356,26 @@ def get_regex_for_datetime_format(format_):
     Returns:
         str: A regex pattern corresponding to the datetime format string.
     """
+
+    def to_regex(match):
+        symbol = match.group(0)
+        regex = dt_format_to_regex[symbol]
+        if symbol not in dt_numeric_symbols:
+            return regex
+        # Guard the digit edges of the field, except where the neighbor is
+        # itself digits (%Y%m%d, or a literal digit in the format): there the
+        # digit alongside really is part of the match.
+        start, end = match.span()
+        before = format_[max(start - 2, 0) : start]
+        after = format_[end : end + 2]
+        if before not in dt_numeric_symbols and not before[-1:].isdigit():
+            regex = r"(?<!\d)" + regex
+        if after not in dt_numeric_symbols and not after[:1].isdigit():
+            regex = regex + r"(?!\d)"
+        return regex
+
     # Replace all format symbols with their regex patterns.
-    regex = dt_format_symbols_re.sub(lambda m: dt_format_to_regex[m.group(0)], format_)
-    leading = dt_format_symbols_re.match(format_)
-    if leading is not None and leading.group(0) in dt_digit_leading_symbols:
-        regex = r"(?<!\d)" + regex
-    return regex
+    return dt_format_symbols_re.sub(to_regex, format_)
 
 
 class TooManyFields(ValueError):

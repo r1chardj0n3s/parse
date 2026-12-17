@@ -973,11 +973,20 @@ def test_strftime_rejects_out_of_range_fields(fmt, text):
     assert parse.search('at {:%s} ok' % fmt, 'at %s ok' % text) is None
 
 
-def test_strftime_search_does_not_start_inside_a_number():
-    # the leading field is digit-anchored, so an out-of-range value is skipped
-    # whole instead of being re-read from its second digit
-    assert parse.search('{:%d/%m}', '32/12') is None
+@pytest.mark.parametrize('text', ['32/12', '132/12', '31/123'])
+def test_strftime_search_does_not_match_inside_a_number(text):
+    # numeric fields are digit-guarded, so an out-of-range value is skipped
+    # whole instead of being re-read from one of its digits
+    assert parse.search('{:%d/%m}', text) is None
+
+
+def test_strftime_search_skips_out_of_range_numbers():
+    assert parse.search('{:%b %d}', 'Jan 32') is None
     assert [r.fixed[0].day for r in parse.findall('{:%d/%m}', '31/12 32/12 1/1')] == [
+        31,
+        1,
+    ]
+    assert [r.fixed[0].day for r in parse.findall('{:%b %d}', 'Jan 31 Jan 32 Feb 1')] == [
         31,
         1,
     ]
@@ -985,3 +994,4 @@ def test_strftime_search_does_not_start_inside_a_number():
 
 def test_strftime_adjacent_numeric_fields_still_match():
     assert parse.parse('{:%Y%m%d}', '20240101').fixed[0] == date(2024, 1, 1)
+    assert parse.search('{:%H%M}', 'at 1234').fixed[0] == time(12, 34)
