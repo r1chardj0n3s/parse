@@ -306,32 +306,42 @@ def strf_date_convert(x, _, type):
 
 
 # ref: https://docs.python.org/3/library/datetime.html#strftime-and-strptime-format-codes
+# The numeric patterns mirror the ranges strptime accepts (and datetime can
+# represent), so out-of-range input fails to match instead of matching here and
+# then raising ValueError out of strptime.
 dt_format_to_regex = {
     "%a": "(?:Sun|Mon|Tue|Wed|Thu|Fri|Sat)",
     "%A": "(?:Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday)",
     "%w": "[0-6]",
-    "%d": "[0-9]{1,2}",
+    "%d": "(?:3[01]|[12][0-9]|0[1-9]|[1-9])",
     "%b": "(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)",
     "%B": "(?:January|February|March|April|May|June|July|August|September|October|November|December)",
-    "%m": "[0-9]{1,2}",
+    "%m": "(?:1[0-2]|0[1-9]|[1-9])",
     "%y": "[0-9]{2}",
-    "%Y": "[0-9]{4}",
-    "%H": "[0-9]{1,2}",
-    "%I": "[0-9]{1,2}",
+    # year 0 has no datetime representation
+    "%Y": "(?!0000)[0-9]{4}",
+    "%H": "(?:2[0-3]|[01][0-9]|[0-9])",
+    "%I": "(?:1[0-2]|0[1-9]|[1-9])",
     "%p": "(?:AM|PM)",
-    "%M": "[0-9]{2}",
-    "%S": "[0-9]{2}",
+    "%M": "[0-5][0-9]",
+    # strptime takes a leap second here, datetime cannot represent one
+    "%S": "[0-5][0-9]",
     "%f": "[0-9]{1,6}",
     # mirrors strptime: sign and minutes are required, "Z" is case-sensitive
-    "%z": "(?:[+-][0-9]{2}:?[0-9]{2}(?::?[0-9]{2})?|(?-i:Z))",
+    "%z": "(?:[+-](?:2[0-3]|[01][0-9]):?[0-5][0-9](?::?[0-5][0-9])?|(?-i:Z))",
     # "%Z": punt
-    "%j": "[0-9]{1,3}",
-    "%U": "[0-9]{1,2}",
-    "%W": "[0-9]{1,2}",
+    "%j": "(?:36[0-6]|3[0-5][0-9]|[12][0-9][0-9]|0[1-9][0-9]|00[1-9]|[1-9][0-9]|0[1-9]|[1-9])",
+    "%U": "(?:5[0-3]|[0-4][0-9]|[0-9])",
+    "%W": "(?:5[0-3]|[0-4][0-9]|[0-9])",
 }
 
 # Compile a regular expression pattern that matches any date/time format symbol.
 dt_format_symbols_re = re.compile("|".join(dt_format_to_regex))
+
+# Symbols whose pattern is nothing but digits.
+dt_numeric_symbols = frozenset(
+    ("%w", "%d", "%m", "%y", "%Y", "%H", "%I", "%M", "%S", "%f", "%j", "%U", "%W")
+)
 
 
 def get_regex_for_datetime_format(format_):
@@ -346,6 +356,11 @@ def get_regex_for_datetime_format(format_):
     """
     # Replace all format symbols with their regex patterns.
     return dt_format_symbols_re.sub(lambda m: dt_format_to_regex[m.group(0)], format_)
+
+
+def dt_digit_edges(format_):
+    """Report whether a datetime format opens and/or closes with digits."""
+    return format_[:2] in dt_numeric_symbols, format_[-2:] in dt_numeric_symbols
 
 
 class TooManyFields(ValueError):
@@ -466,8 +481,16 @@ class Parser(object):
     @property
     def _search_re(self):
         if self.__search_re is None:
+            expression = self._expression
+            # _match_re is anchored, but a search is otherwise free to start or
+            # stop part-way into a run of digits and read "32/12" as the 2nd or
+            # "Jan 32" as "Jan 3". Pin the edges the pattern leaves open.
+            if self._digit_edges[0]:
+                expression = r"(?<![0-9])" + expression
+            if self._digit_edges[1]:
+                expression = expression + r"(?![0-9])"
             try:
-                self.__search_re = re.compile(self._expression, self._re_flags)
+                self.__search_re = re.compile(expression, self._re_flags)
             except AssertionError:
                 # access error through sys to keep py3k and backward compat
                 e = str(sys.exc_info()[1])
@@ -626,10 +649,14 @@ class Parser(object):
     def _generate_expression(self):
         # turn my _format attribute into the _expression attribute
         e = []
+        head = tail = False
         for part in PARSE_RE.split(self._format):
             if not part:
                 continue
-            elif part == "{{":
+            # _handle_field sets this for a datetime field; anything else is
+            # bounded by whatever the pattern already requires beside it
+            self._field_digit_edges = (False, False)
+            if part == "{{":
                 e.append(r"\{")
             elif part == "}}":
                 e.append(r"\}")
@@ -639,6 +666,10 @@ class Parser(object):
             else:
                 # just some text to match
                 e.append(REGEX_SAFETY.sub(self._regex_replace, part))
+            if len(e) == 1:
+                head = self._field_digit_edges[0]
+            tail = self._field_digit_edges[1]
+        self._digit_edges = (head, tail)
         return "".join(e)
 
     def _to_group_name(self, field):
@@ -775,6 +806,7 @@ class Parser(object):
             # do not specify number base, determine it automatically
         elif any(k in type for k in dt_format_to_regex):
             s = get_regex_for_datetime_format(type)
+            self._field_digit_edges = dt_digit_edges(type)
             conv[group] = partial(strf_date_convert, type=type)
             # the generated pattern may contain capture groups of its own, so
             # account for them - otherwise the fields after this one are read

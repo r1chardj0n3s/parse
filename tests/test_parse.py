@@ -924,7 +924,10 @@ def test_flexible_time_preserves_timezone(offset):
 
 
 @pytest.mark.skipif(sys.version_info.major == 2, reason="%z is an invalid directive in Python 2")
-@pytest.mark.parametrize('text', ['10:30|0200', '10:30+02', '10:30z'])
+@pytest.mark.parametrize(
+    'text',
+    ['10:30|0200', '10:30+02', '10:30z', '10:30+0060', '10:30+2400', '10:30+00:00:60'],
+)
 def test_strftime_timezone_rejects_what_strptime_rejects(text):
     # these used to match the %z pattern and then crash inside strptime
     assert parse.parse('{:%H:%M%z}', text) is None
@@ -944,3 +947,56 @@ def test_flexible_time_without_timezone_stays_naive():
     result = parse.parse('{:%H:%M:%S}', '12:34:56')
     assert result.fixed[0] == datetime(1900, 1, 1, 12, 34, 56).time()
     assert result.fixed[0].tzinfo is None
+
+
+@pytest.mark.parametrize(
+    ('fmt', 'text'),
+    [
+        ('%Y-%m-%d', '0000-01-01'),
+        ('%Y-%m-%d', '2024-00-01'),
+        ('%Y-%m-%d', '2024-13-01'),
+        ('%Y-%m-%d', '2024-01-00'),
+        ('%Y-%m-%d', '2024-01-32'),
+        ('%H:%M', '24:00'),
+        ('%H:%M', '10:60'),
+        ('%H:%M:%S', '10:30:60'),
+        ('%I %p', '13 PM'),
+        ('%Y/%j', '2024/000'),
+        ('%Y/%j', '2024/367'),
+        ('%Y %U', '2024 54'),
+        ('%Y %W', '2024 54'),
+    ],
+)
+def test_strftime_rejects_out_of_range_fields(fmt, text):
+    # these used to match the generated pattern and then crash inside strptime
+    assert parse.parse('{:%s}' % fmt, text) is None
+    assert parse.search('at {:%s} ok' % fmt, 'at %s ok' % text) is None
+
+
+@pytest.mark.parametrize('text', ['32/12', '132/12', '31/123'])
+def test_strftime_search_does_not_match_inside_a_number(text):
+    # numeric fields are digit-guarded, so an out-of-range value is skipped
+    # whole instead of being re-read from one of its digits
+    assert parse.search('{:%d/%m}', text) is None
+
+
+def test_strftime_search_skips_out_of_range_numbers():
+    assert parse.search('{:%b %d}', 'Jan 32') is None
+    assert [r.fixed[0].day for r in parse.findall('{:%d/%m}', '31/12 32/12 1/1')] == [
+        31,
+        1,
+    ]
+    assert [r.fixed[0].day for r in parse.findall('{:%b %d}', 'Jan 31 Jan 32 Feb 1')] == [
+        31,
+        1,
+    ]
+
+
+def test_strftime_adjacent_numeric_fields_still_match():
+    assert parse.parse('{:%Y%m%d}', '20240101').fixed[0] == date(2024, 1, 1)
+    assert parse.search('{:%H%M}', 'at 1234').fixed[0] == time(12, 34)
+    # the digits beside one another may also be separate fields
+    assert parse.parse('{:%d}{:%m}', '3112').fixed[0].day == 31
+    assert parse.parse('{:%H}{:%M}', '1230').fixed == (time(12, 0), time(0, 30))
+    assert parse.parse('{:%Y}{:%m}', '202401').fixed[0].year == 2024
+    assert parse.search('{:%d}{:%m}', 'x3112y').fixed[1].month == 12
