@@ -36,3 +36,22 @@ def test_contains():
     assert "spam" in r
     assert "cat" not in r
     assert "ham" not in r
+
+
+def test_named_and_mixed_fields_with_internal_groups():
+    @parse.with_pattern(r"([a-z]+)-(\d+)", regex_group_count=2)
+    def split_label(value):
+        name, number = value.split("-")
+        return name, int(number)
+
+    parser = parse.compile("{host:Label} {:Label} {:d}", {"Label": split_label})
+    result = parser.parse("gpu-1 task-42 30", evaluate_result=False).evaluate_result()
+    assert result.named == {"host": ("gpu", 1)}
+    assert result.fixed == (("task", 42), 30)
+    assert result.spans == {"host": (0, 5), 0: (6, 13), 1: (14, 16)}
+
+    parser = parse.compile("{host:Label} {task:Label} {duration:d}", {"Label": split_label})
+    result = parser.parse("gpu-1 task-42 30")
+    assert result.named == {"host": ("gpu", 1), "task": ("task", 42), "duration": 30}
+    assert result.fixed == ()
+    assert result.spans == {"host": (0, 5), "task": (6, 13), "duration": (14, 16)}
