@@ -995,3 +995,8 @@ def test_strftime_search_skips_out_of_range_numbers():
 def test_strftime_adjacent_numeric_fields_still_match():
     assert parse.parse('{:%Y%m%d}', '20240101').fixed[0] == date(2024, 1, 1)
     assert parse.search('{:%H%M}', 'at 1234').fixed[0] == time(12, 34)
+    # the digits beside one another may also be separate fields
+    assert parse.parse('{:%d}{:%m}', '3112').fixed[0].day == 31
+    assert parse.parse('{:%H}{:%M}', '1230').fixed == (time(12, 0), time(0, 30))
+    assert parse.parse('{:%Y}{:%m}', '202401').fixed[0].year == 2024
+    assert parse.search('{:%d}{:%m}', 'x3112y').fixed[1].month == 12
