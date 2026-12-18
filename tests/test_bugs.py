@@ -254,3 +254,22 @@ def test_ts_type_rejects_oversized_day():
     assert parse.parse("{:ts}", "Jan " + "9" * 20 + " 12:00:00") is None
     assert parse.parse("{:ts}", "Jan " + "9" * 5000 + " 12:00:00") is None
     assert parse.parse("{:ts}", "Jan 21 12:00:00")[0].day == 21
+
+
+def test_braces_that_are_not_a_field_stay_literal():
+    # a brace run the field regex does not recognise was either handed to
+    # _handle_field as if it were a field, or copied into the expression
+    # unescaped, where "{1,3}" became a repeat count
+    assert parse.parse("a{1,3}", "aaa") is None
+    assert parse.parse("a{1,3}", "a{1,3}") is not None
+    assert parse.parse("set {1,2} ok", "set  ok") is None
+    assert parse.parse("set {1,2} ok", "set {1,2} ok") is not None
+    assert parse.parse("{:w}{1,3}", "abc") is None
+    assert parse.parse("{:w}{1,3}", "abc{1,3}")[0] == "abc"
+    # "{a b}" is not a valid field either, so it used to compile to an
+    # unusable group name and raise instead of matching the text
+    assert parse.parse("{a b}", "{a b}") is not None
+    assert parse.parse("a{3,1}", "aaa") is None
+    # numbered fields and escaped braces are unaffected
+    assert parse.parse("{0} {1}", "a b").fixed == ("a", "b")
+    assert parse.parse("{{{}}}", "{spam}")[0] == "spam"
