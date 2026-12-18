@@ -339,6 +339,10 @@ def test_numbers():
     y("a {:g} b", "a .5 b", 0.5)
     n("a {:f} b", "a 5. b", None)
 
+    # a leading dot is accepted for {:g}, so adjacent fields can split
+    # "1.52.5" as 1.52 and .5; pin that behaviour down
+    assert [r.fixed for r in parse.findall("{:g}{:g}", "1.52.5")] == [(1.52, 0.5)]
+
     y("a {:b} b", "a 1000 b", 8)
     y("a {:b} b", "a 0b1000 b", 8)
     y("a {:o} b", "a 12345670 b", int("12345670", 8))
