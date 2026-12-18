@@ -590,26 +590,27 @@ class Parser(object):
 
     def evaluate_result(self, m):
         """Generate a Result instance for the given regex match object"""
-        # ok, figure the fixed fields we've pulled out and type convert them
         conv = self._type_conversions
-        fixed_fields = list(m.groups())
-        for n in self._fixed_fields:
-            if n in conv:
-                fixed_fields[n] = conv[n](fixed_fields[n], m)
-        fixed_fields = tuple([fixed_fields[n] for n in self._fixed_fields])
+        # For named-only formats, groups() would copy every named value
+        # (and each converter's internal captures) just to discard them.
+        if self._fixed_fields:
+            fixed_fields = list(m.groups())
+            for n in self._fixed_fields:
+                if n in conv:
+                    fixed_fields[n] = conv[n](fixed_fields[n], m)
+            fixed_fields = tuple([fixed_fields[n] for n in self._fixed_fields])
+        else:
+            fixed_fields = ()
 
         # grab the named fields, converting where requested, and their spans
         named_fields = {}
         spans = {}
         if self._named_fields:
-            groupdict = m.groupdict()
             for k in self._named_fields:
                 korig = self._group_to_name_map[k]
+                value = m.group(k)
                 if k in conv:
-                    value = conv[k](groupdict[k], m)
-                else:
-                    value = groupdict[k]
-
+                    value = conv[k](value, m)
                 named_fields[korig] = value
                 spans[korig] = m.span(k)
 
