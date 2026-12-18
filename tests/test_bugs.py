@@ -246,3 +246,11 @@ def test_d_type_space_sign_with_base_prefix():
             assert parse.parse("{:d}", string)[0] == value, string
     assert parse.parse("a {:d} b", "a  0x1F b")[0] == 0x1F
     assert parse.parse("{:d}", " 12")[0] == 12
+
+
+def test_ts_type_rejects_oversized_day():
+    # the day group was unbounded, so a long run of digits was handed to
+    # datetime() and raised OverflowError instead of simply not matching
+    assert parse.parse("{:ts}", "Jan " + "9" * 20 + " 12:00:00") is None
+    assert parse.parse("{:ts}", "Jan " + "9" * 5000 + " 12:00:00") is None
+    assert parse.parse("{:ts}", "Jan 21 12:00:00")[0].day == 21
