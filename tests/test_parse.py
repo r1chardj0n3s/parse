@@ -331,6 +331,18 @@ def test_numbers():
     y("a {:G} b", "a 1E10 b", 1e10)
     y("a {:G} b", "a 1.0E10 b", 1.0e10)
 
+    # no dot before the exponent; a bare trailing dot is not accepted
+    # for {:f} (Python never formats f that way, and it would match
+    # integers ending a sentence in findall)
+    y("a {:e} b", "a 1e5 b", 100000.0)
+    y("a {:e} b", "a .5e2 b", 50.0)
+    y("a {:g} b", "a .5 b", 0.5)
+    n("a {:f} b", "a 5. b", None)
+
+    # a leading dot is accepted for {:g}, so adjacent fields can split
+    # "1.52.5" as 1.52 and .5; pin that behaviour down
+    assert [r.fixed for r in parse.findall("{:g}{:g}", "1.52.5")] == [(1.52, 0.5)]
+
     y("a {:b} b", "a 1000 b", 8)
     y("a {:b} b", "a 0b1000 b", 8)
     y("a {:o} b", "a 12345670 b", int("12345670", 8))
