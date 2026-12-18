@@ -63,11 +63,18 @@ class int_convert:
     """
 
     CHARS = "0123456789abcdefghijklmnopqrstuvwxyz"
+    # compiled "[^<chars>]" patterns, keyed by the allowed characters
+    _strip_res = {}
 
     def __init__(self, base=None):
         self.base = base
 
     def __call__(self, string, match):
+        # Fast path: plain ASCII digits in base 10 need no sign, prefix or
+        # filtering work, so int() gives the same result directly.
+        if self.base in (None, 10) and string and not string.lstrip("0123456789"):
+            return int(string)
+
         if string[0] == "-":
             sign = -1
             number_start = 1
@@ -94,7 +101,10 @@ class int_convert:
                     base = 16
 
         chars = int_convert.CHARS[:base]
-        string = re.sub("[^%s]" % chars, "", string.lower())
+        strip_re = int_convert._strip_res.get(chars)
+        if strip_re is None:
+            strip_re = int_convert._strip_res[chars] = re.compile("[^%s]" % chars)
+        string = strip_re.sub("", string.lower())
         return sign * int(string, base)
 
 
