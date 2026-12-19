@@ -677,6 +677,13 @@ def test_datetimes():
         datetime(datetime.today().year, 11, 1, 3, 21, 36),
     )
 
+    # the time part is optional, as with tg/ta/ti: no trailing space needed
+    y(
+        "{:ts}",
+        "Nov 21",
+        datetime(datetime.today().year, 11, 21),
+    )
+
     # th   HTTP log format date/time                   datetime
     y("a {:th} b", "a 21/Nov/2011:10:21:36 +1000 b", aest_d)
     y("a {:th} b", "a 21/Nov/2011:10:21:36 +10:00 b", aest_d)
