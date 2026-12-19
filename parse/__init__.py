@@ -356,8 +356,9 @@ class RepeatedNameError(ValueError):
     pass
 
 
-# note: {} are handled separately
-REGEX_SAFETY = re.compile(r"([?\\.[\]()*+^$!|])")
+# note: "{{" and "}}" are handled separately, but a brace that is not part of a
+# field or an escaped brace is literal text and still has to be escaped
+REGEX_SAFETY = re.compile(r"([?\\.[\]()*+^$!|{}])")
 
 # allowed field types
 ALLOWED_TYPES = set(list("nboxX%fFeEgGwWdDsSl") + ["t" + c for c in "ieahgcts"])
@@ -626,19 +627,23 @@ class Parser(object):
     def _generate_expression(self):
         # turn my _format attribute into the _expression attribute
         e = []
-        for part in PARSE_RE.split(self._format):
+        # PARSE_RE has a single group, so split() alternates: plain text at the
+        # even indexes, the braces it matched at the odd ones. A text run can
+        # also begin with "{" and end with "}" without being a field ("{1,3}"),
+        # so the index is what tells the two apart.
+        for i, part in enumerate(PARSE_RE.split(self._format)):
             if not part:
                 continue
+            elif i % 2 == 0:
+                # just some text to match
+                e.append(REGEX_SAFETY.sub(self._regex_replace, part))
             elif part == "{{":
                 e.append(r"\{")
             elif part == "}}":
                 e.append(r"\}")
-            elif part[0] == "{" and part[-1] == "}":
+            else:
                 # this will be a braces-delimited field to handle
                 e.append(self._handle_field(part))
-            else:
-                # just some text to match
-                e.append(REGEX_SAFETY.sub(self._regex_replace, part))
         return "".join(e)
 
     def _to_group_name(self, field):
