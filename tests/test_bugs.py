@@ -254,3 +254,18 @@ def test_ts_type_rejects_oversized_day():
     assert parse.parse("{:ts}", "Jan " + "9" * 20 + " 12:00:00") is None
     assert parse.parse("{:ts}", "Jan " + "9" * 5000 + " 12:00:00") is None
     assert parse.parse("{:ts}", "Jan 21 12:00:00")[0].day == 21
+
+
+def test_d_type_single_sign():
+    # the d pattern carried its own sign on top of the shared numeric one, so
+    # two signs matched and int_convert only looked at the first: "+-5" and
+    # " -5" came back as 5
+    assert parse.parse("{:d}", "+-5") is None
+    assert parse.parse("{:d}", " -5") is None
+    assert parse.parse("{:d}", "--5") is None
+    assert parse.parse("{:=5d}", "000-5") is None
+    assert parse.parse("{:d}", "-5")[0] == -5
+    assert parse.parse("{:d}", " -0x1f") is None
+    assert parse.parse("{:d}", "-0x1f")[0] == -31
+    assert parse.parse("{:=5d}", "-0005")[0] == -5
+    assert parse.parse("{:>5d}", "   -5")[0] == -5
