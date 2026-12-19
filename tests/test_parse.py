@@ -544,6 +544,30 @@ def test_max_timezone_hours():
     assert r[0].utcoffset() == timedelta(hours=23, minutes=59)
 
 
+def test_iso_comma_fraction():
+    # GNU date --iso-8601=ns uses a comma before the fractional seconds.
+    stamp = "2023-11-15T03:43:20,123456789+05:30"
+    result = parse.parse("{when:ti},{}", stamp + ",7")
+    assert result["when"].microsecond == 123456
+    assert result["when"].utcoffset() == timedelta(hours=5, minutes=30)
+    assert result[0] == "7"
+
+
+def test_search_iso_comma_fraction():
+    stamp = "2023-11-14T22:13:20,5Z"
+    result = parse.search("{:ti}", "at " + stamp + " done")
+    assert result.spans[0] == (3, 3 + len(stamp))
+    assert result[0].microsecond == 500000
+    assert result[0].utcoffset() == timedelta(0)
+
+
+def test_iso_comma_delimiter():
+    result = parse.search("{:ti},{:d}", "2023-11-14T22:13:20,1,2")
+    assert result.fixed == (datetime(2023, 11, 14, 22, 13, 20), 1)
+    result = parse.search("{:ti}", "2023-11-14T22:13:20,4-1234abcd")
+    assert result[0] == datetime(2023, 11, 14, 22, 13, 20)
+
+
 def test_datetimes():
     def y(fmt, s, e, tz=None):
         p = parse.compile(fmt)
