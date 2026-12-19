@@ -741,7 +741,8 @@ class Parser(object):
             conv[group] = int_convert(16)
             self._group_index += 1
         elif type == "%":
-            s = r"\d+(\.\d+)?%"
+            # format() writes nan and inf as "nan%" and "inf%", like f does
+            s = r"(?:\d+(\.\d+)?|nan|NAN|inf|INF)%"
             self._group_index += 1
             conv[group] = percentage
         elif type in ("f", "F"):

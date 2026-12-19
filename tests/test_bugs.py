@@ -227,6 +227,20 @@ def test_signed_nan_and_inf_exponent_types():
     assert parse.parse("{:e}", "--inf") is None
 
 
+def test_percentage_nan_and_inf():
+    # format() writes nan and inf as "nan%" and "inf%", which the "%" type
+    # rejected although f/F, e and g accept them
+    for value in (float("nan"), float("inf"), float("-inf")):
+        for spec in ("%", "+%", " %", ".0%", ".2%", ">8%"):
+            string = format(value, spec)
+            result = parse.parse("{:" + spec + "}", string)
+            assert result is not None, (spec, string)
+            assert str(result[0]) == str(value)
+    assert parse.parse("a {:%} b", "a inf% b")[0] == float("inf")
+    assert parse.parse("{:%}", "inf") is None
+    assert parse.parse("{:%}", "infinity%") is None
+
+
 def test_n_type_rejects_non_ascii_digits():
     # \d also matched digits outside 0-9, which int_convert then threw away,
     # so "1,000" written with fullwidth zeros came back as 1
