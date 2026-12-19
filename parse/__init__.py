@@ -767,7 +767,15 @@ class Parser(object):
                 width = r"{1,%s}" % int(format["width"])
             else:
                 width = "+"
-            s = r"[-+ ]?[0-9{g}]{w}|[-+ ]?0[xX][0-9a-fA-F{g}]{w}|[-+ ]?0[bB][01{g}]{w}|[-+ ]?0[oO][0-7{g}]{w}".format(
+            # a grouping character only separates digits, so require the run to
+            # start with one - a run of separators on its own is not a number
+            # and int_convert, which strips them, hands int() an empty string
+            s = (
+                r"[-+ ]?(?=[0-9])[0-9{g}]{w}"
+                r"|[-+ ]?0[xX](?=[0-9a-fA-F])[0-9a-fA-F{g}]{w}"
+                r"|[-+ ]?0[bB](?=[01])[01{g}]{w}"
+                r"|[-+ ]?0[oO](?=[0-7])[0-7{g}]{w}"
+            ).format(
                 w=width,
                 g=format.get("grouping", ""),
             )
