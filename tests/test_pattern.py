@@ -35,7 +35,7 @@ def test_numbered():
     _test_expression("{0} {1}", r"(.+?) (.+?)")
     _test_expression(
         "{0:f} {1:f}",
-        r"([-+ ]?(?:\d*\.\d+|nan|NAN|inf|INF)) ([-+ ]?(?:\d*\.\d+|nan|NAN|inf|INF))",
+        r"([-+ ]?(?:\d*\.\d+|nan|NAN|NaN|infinity|Infinity|INFINITY|inf|INF)) ([-+ ]?(?:\d*\.\d+|nan|NAN|NaN|infinity|Infinity|INFINITY|inf|INF))",
     )
 
 

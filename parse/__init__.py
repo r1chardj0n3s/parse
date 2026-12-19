@@ -750,10 +750,14 @@ class Parser(object):
             # for numeric types) stays in front of the whole alternation. Without
             # it, "[-+ ]?\d*\.\d+|nan|..." would bind the sign to the first branch
             # only, breaking negative parsing. nan/inf match the e/g types too.
+            # A Decimal formats infinity as "Infinity" rather than "inf"; the
+            # longer spelling goes first so search() doesn't stop at "Inf". Its
+            # nan is "NaN", which case_sensitive=True would reject otherwise.
+            special = r"nan|NAN|NaN|infinity|Infinity|INFINITY|inf|INF"
             if format.get("precision") == "0":
-                s = r"(?:\d+|nan|NAN|inf|INF)"
+                s = r"(?:\d+|%s)" % special
             else:
-                s = r"(?:\d*\.\d+|nan|NAN|inf|INF)"
+                s = r"(?:\d*\.\d+|%s)" % special
             conv[group] = convert_first(float if type == "f" else Decimal)
         elif type in ("e", "E"):
             s = r"(?:\d*\.\d+[eE][-+]?\d+|nan|NAN|inf|INF)"
