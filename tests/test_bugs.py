@@ -270,6 +270,12 @@ def test_braces_that_are_not_a_field_stay_literal():
     # unusable group name and raise instead of matching the text
     assert parse.parse("{a b}", "{a b}") is not None
     assert parse.parse("a{3,1}", "aaa") is None
+    # these captured an anonymous value before, and are literal text now, the
+    # same as they already were when not alone in the format string
+    assert parse.parse("{!r}", "x") is None
+    assert parse.parse("{!r}", "{!r}") is not None
+    assert parse.parse("{ }", "x") is None
+    assert parse.parse("{ }", "{ }") is not None
     # numbered fields and escaped braces are unaffected
     assert parse.parse("{0} {1}", "a b").fixed == ("a", "b")
     assert parse.parse("{{{}}}", "{spam}")[0] == "spam"

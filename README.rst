@@ -135,7 +135,9 @@ sense of the result:
 
 If the text you're matching has braces in it you can match those by including
 a double-brace ``{{`` or ``}}`` in your format string, the same escaping method
-used in the ``format()`` syntax.
+used in the ``format()`` syntax. A brace run that is not a field and not an
+escaped brace, such as ``{1,3}``, ``{!r}`` or ``{ }``, is matched as literal
+text.
 
 
 Format Specification
