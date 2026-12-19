@@ -269,7 +269,8 @@ Some notes for the special date and time types:
   at the "T"). A full datetime object will always be returned; the time
   will be set to 00:00:00. You may also specify a time without seconds.
 - when a seconds amount is present in the input fractions will be parsed
-  to give microseconds.
+  to give microseconds. For ``ti``, a comma may also introduce fractional
+  seconds when followed by a timezone, as in ``2023-11-15T03:43:20,5+05:30``.
 - except in ISO 8601 the day and month digits may be 0-padded.
 - the date separator for the tg and ta formats may be "-" or "/".
 - named months (abbreviations or full names) may be used in the ta and tg

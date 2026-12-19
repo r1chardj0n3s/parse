@@ -172,7 +172,12 @@ MONTHS_MAP = {
 DAYS_PAT = r"(Mon|Tue|Wed|Thu|Fri|Sat|Sun)"
 MONTHS_PAT = r"(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)"
 ALL_MONTHS_PAT = r"(%s)" % "|".join(MONTHS_MAP)
-TIME_PAT = r"(\d{1,2}:\d{1,2}(:\d{1,2}(\.\d+)?)?)"
+_TIME = r"(\d{1,2}:\d{1,2}(:\d{1,2}(%s)?)?)"
+TIME_PAT = _TIME % r"\.\d+"
+_ISO_OFFSET = r"[-+]\d\d:?\d\d"
+# Require a zone after a decimal comma so a following numeric column
+# (e.g. "12:34:56,1,2") is not read as a fraction of a second.
+_ISO_TIME = _TIME % (r"\.\d+|,\d+(?=(?:Z|%s)\b)" % _ISO_OFFSET)
 AM_PAT = r"(\s+[AP]M)"
 TZ_PAT = r"(\s+[-+]\d\d?:?\d\d)"
 
@@ -220,6 +225,7 @@ def date_convert(
             H, M = t
         else:
             H, M, S = t
+            S = S.replace(",", ".")
             if "." in S:
                 S, u = S.split(".")
                 u = int(u.ljust(6, "0")[:6])
@@ -781,7 +787,7 @@ class Parser(object):
             # from the wrong match groups
             self._group_index += re.compile(s).groups
         elif type == "ti":
-            s = r"(\d{4}-\d\d-\d\d)((\s+|T)%s)?(Z|\s*[-+]\d\d:?\d\d)?" % TIME_PAT
+            s = r"(\d{4}-\d\d-\d\d)((\s+|T)%s)?(Z|\s*%s)?" % (_ISO_TIME, _ISO_OFFSET)
             n = self._group_index
             conv[group] = partial(date_convert, ymd=n + 1, hms=n + 4, tz=n + 7)
             self._group_index += 7
