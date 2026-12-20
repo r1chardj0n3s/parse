@@ -12,6 +12,7 @@ from parse import Parser
 from parse import Result
 from parse import ResultIterator
 from parse import search
+from parse import with_pattern
 
 # NB: When checking for ResultIterator[Result], we need to use a string literal,
 # because the "real" ResultIterator is not a generic type at runtime.
@@ -19,6 +20,15 @@ from parse import search
 
 def test_version() -> None:
     assert_type(__version__, str)
+
+
+def test_custom_converter() -> None:
+    @with_pattern(r"\d+")
+    def parse_number(text: str, /) -> int:
+        return int(text)
+
+    assert_type(parse_number("42"), int)
+    assert_type(parse("{:number}", "42", extra_types={"number": parse_number}), Result | None)
 
 
 def test_parse() -> None:

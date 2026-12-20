@@ -10,7 +10,7 @@ _T = TypeVar('_T')
 _T_co = TypeVar('_T_co', covariant=True)
 
 class _TypeConverter(Protocol[_T_co]):
-	def __call__(self, string: str) -> _T_co: ...
+	def __call__(self, string: str, /) -> _T_co: ...
 
 
 _TTypeConverter = TypeVar('_TTypeConverter', bound='_TypeConverter[Any]')
