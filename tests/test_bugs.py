@@ -254,3 +254,17 @@ def test_ts_type_rejects_oversized_day():
     assert parse.parse("{:ts}", "Jan " + "9" * 20 + " 12:00:00") is None
     assert parse.parse("{:ts}", "Jan " + "9" * 5000 + " 12:00:00") is None
     assert parse.parse("{:ts}", "Jan 21 12:00:00")[0].day == 21
+
+
+def test_aligned_precision_does_not_consume_fill_issue218():
+    # fill padding outside the value must not let an aligned field with a
+    # precision consume more characters than the precision allows
+    assert parse.parse("{s:>4.4}", " aaaa") is None
+    assert parse.parse("{s:>4.4}", "  aaaa") is None
+    assert parse.parse("{s:>4.4}", " aaa ") is None
+    assert parse.parse("{s:<4.4}", "aaaa ") is None
+    assert parse.parse("{s:^4.4}", " aaaa ") is None
+    # strings format() can actually produce still parse
+    assert parse.parse("{s:>4.4}", "aaaa")["s"] == "aaaa"
+    assert parse.parse("{s:>4.4}", "   a")["s"] == "   a"
+    assert parse.parse("{s:<4.4}", "aaa ")["s"] == "aaa "

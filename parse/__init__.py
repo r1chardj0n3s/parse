@@ -895,12 +895,19 @@ class Parser(object):
             trail = "(?<!%s)" % fill
 
         # align "=" has been handled
+        # an untyped field with a precision is already capped at the
+        # precision by its own pattern, so fill padding outside the group
+        # would let the field consume more than the precision allows (#218)
+        if not type and format.get("precision"):
+            pad = ""
+        else:
+            pad = "%s*" % fill
         if align == "<":
-            s = "%s%s%s*" % (s, trail, fill)
+            s = "%s%s%s" % (s, trail, pad)
         elif align == ">":
-            s = "%s*%s%s" % (fill, lead, s)
+            s = "%s%s%s" % (pad, lead, s)
         elif align == "^":
-            s = "%s*%s%s%s%s*" % (fill, lead, s, trail, fill)
+            s = "%s%s%s%s%s" % (pad, lead, s, trail, pad)
 
         return s
 
