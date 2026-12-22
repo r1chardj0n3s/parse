@@ -254,3 +254,13 @@ def test_ts_type_rejects_oversized_day():
     assert parse.parse("{:ts}", "Jan " + "9" * 20 + " 12:00:00") is None
     assert parse.parse("{:ts}", "Jan " + "9" * 5000 + " 12:00:00") is None
     assert parse.parse("{:ts}", "Jan 21 12:00:00")[0].day == 21
+
+
+def test_n_type_requires_one_separator_style():
+    # int_convert strips both "," and ".", so a number that mixed the two
+    # was read as one long run of digits: "1,234.567" came back as 1234567
+    assert parse.parse("{:n}", "1,234.567") is None
+    assert parse.parse("{:n}", "1.234,567") is None
+    assert parse.search("Total: {:n} kg", "Total: 1,234.567 kg") is None
+    assert parse.parse("{:n}", "1,234,567")[0] == 1234567
+    assert parse.parse("{:n}", "1.234.567")[0] == 1234567
