@@ -781,7 +781,7 @@ class Parser(object):
             # from the wrong match groups
             self._group_index += re.compile(s).groups
         elif type == "ti":
-            s = r"(\d{4}-\d\d-\d\d)((\s+|T)%s)?(Z|\s*[-+]\d\d:?\d\d)?" % TIME_PAT
+            s = r"(\d{4}-\d\d-\d\d)((\s+|T)%s)?(Z|\s*[-+](?:\d\d:?|\d:)\d\d)?" % TIME_PAT
             n = self._group_index
             conv[group] = partial(date_convert, ymd=n + 1, hms=n + 4, tz=n + 7)
             self._group_index += 7

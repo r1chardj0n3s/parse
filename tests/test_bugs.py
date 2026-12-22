@@ -254,3 +254,21 @@ def test_ts_type_rejects_oversized_day():
     assert parse.parse("{:ts}", "Jan " + "9" * 20 + " 12:00:00") is None
     assert parse.parse("{:ts}", "Jan " + "9" * 5000 + " 12:00:00") is None
     assert parse.parse("{:ts}", "Jan 21 12:00:00")[0].day == 21
+
+
+def test_ti_type_single_digit_timezone_hour():
+    for text, offset, name in [
+        ("2024-01-01T10:20:30+5:30", 330, "+5:30"),
+        ("2024-01-01T10:20:30 -5:30", -330, "-5:30"),
+        ("2024-01-01T10:20:30+05:30", 330, "+05:30"),
+        ("2024-01-01T10:20:30+0530", 330, "+0530"),
+    ]:
+        expected = datetime(
+            2024, 1, 1, 10, 20, 30, tzinfo=parse.FixedTzOffset(offset, name)
+        )
+        assert parse.parse("{:ti}", text)[0] == expected, text
+        assert parse.search("{:ti}", "at " + text + " done")[0] == expected, text
+
+    # a number after the time is not a timezone
+    r = parse.search("{:ti}", "2024-01-01 10:20:30 -100 ms")
+    assert r[0] == datetime(2024, 1, 1, 10, 20, 30)
