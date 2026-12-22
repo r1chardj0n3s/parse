@@ -133,6 +133,16 @@ sense of the result:
     >>> print(r['quest']['name'])
     to seek the holy grail!
 
+After an index, dotted names stay together in the nested dictionary:
+
+.. code-block:: pycon
+
+    >>> r = parse("{user[home].city} {user[home].zip:d}", "Vienna 1010")
+    >>> r["user"]["home.city"]
+    'Vienna'
+    >>> r["user"]["home.zip"]
+    1010
+
 If the text you're matching has braces in it you can match those by including
 a double-brace ``{{`` or ``}}`` in your format string, the same escaping method
 used in the ``format()`` syntax.

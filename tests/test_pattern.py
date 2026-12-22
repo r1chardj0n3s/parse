@@ -85,6 +85,22 @@ def test_dict_style_fields():
     assert res.named["simple"] == "c"
 
 
+def test_dotted_fields_after_index():
+    res = parse.parse("{user[home].city} {user[home].zip:d}", "Vienna 1010")
+    assert res.named == {"user": {"home.city": "Vienna", "home.zip": 1010}}
+    assert res.spans["user[home].zip"] == (7, 11)
+
+
+def test_dotted_fields_between_indexes():
+    res = parse.parse(
+        "{store.items[book].list.price[usd]:d}/{store.items[book].sale.price[usd]:d}",
+        "25/20",
+    )
+    assert res.named == {
+        "store.items": {"book.list.price": {"usd": 25}, "book.sale.price": {"usd": 20}}
+    }
+
+
 def test_dot_separated_fields_name_collisions():
     # this should just work and provide the named value
     res = parse.parse("{a_.b}_{a__b}_{a._b}_{a___b}", "a_b_c_d")

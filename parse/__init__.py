@@ -579,9 +579,11 @@ class Parser(object):
             k = basename
 
             if subkeys:
-                for subkey in re.findall(r"\[[^]]+]", subkeys):
+                # Keep dotted names together at every level, just as for
+                # the basename: "user[home].city" has the key "home.city".
+                for subkey, suffix in re.findall(r"\[([^]]+)]([^\[]*)", subkeys):
                     d = d.setdefault(k, {})
-                    k = subkey[1:-1]
+                    k = subkey + suffix
 
             # assign the value to the last key
             d[k] = value
