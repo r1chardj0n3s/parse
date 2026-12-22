@@ -204,7 +204,8 @@ def date_convert(
     elif mdy is not None:
         m, d, y = re.split(r"[-/\s]", groups[mdy])
     elif dmy is not None:
-        d, m, y = re.split(r"[-/\s]", groups[dmy])
+        # te allows runs of whitespace, while tg and th use "-" or "/".
+        d, m, y = groups[dmy].replace("-", " ").replace("/", " ").split()
     elif d_m_y is not None:
         d, m, y = d_m_y
         d = groups[d]
