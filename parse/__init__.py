@@ -724,8 +724,11 @@ class Parser(object):
             self._group_index += regex_group_count
             conv[group] = convert_first(type_converter)
         elif type == "n":
-            # [0-9], not \d: int_convert drops any digit outside 0-9
-            s = r"[0-9]{1,3}([,.][0-9]{3})*"
+            # [0-9], not \d: int_convert drops any digit outside 0-9.
+            # the separator style has to stay the same across the whole
+            # number - int_convert strips both, so a mix of the two is read
+            # as one long run of digits
+            s = r"[0-9]{1,3}((?:,[0-9]{3})+|(?:\.[0-9]{3})+)?"
             self._group_index += 1
             conv[group] = int_convert(10)
         elif type == "b":
