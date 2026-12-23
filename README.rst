@@ -414,8 +414,9 @@ the groups are counted off the ``pattern`` itself:
     <Result (42, 43) {}>
 
 The ``regex_group_count`` parameter of ``with_pattern()`` is still accepted for
-backwards compatibility, but it is no longer used and passing it raises a
-``DeprecationWarning``.
+backwards compatibility, but passing it raises a ``DeprecationWarning``. It is
+only used for a ``pattern`` that cannot be compiled on its own, such as one
+holding a ``(?P=name)`` backreference to an earlier field.
 
 
 Potential Gotchas

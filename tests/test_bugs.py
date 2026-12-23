@@ -286,10 +286,21 @@ def test_extra_type_pattern_group_count_is_detected():
         r = parse.parse("{:Num} {:Num}", "42 43", {"Num": undeclared})
         assert (r[0], r[1]) == (42, 43), count
 
-    # a pattern that only compiles as part of the whole regex is left alone
+    # a pattern that only compiles as part of the whole regex has nothing to
+    # count, so the declared count is used for it
     @parse.with_pattern(r"(?P=word)")
     def backref(text):
         return text
 
     r = parse.parse("{word:w} {:Same}", "ab ab", {"Same": backref})
     assert (r["word"], r[0]) == ("ab", "ab")
+
+    with pytest.warns(DeprecationWarning):
+
+        @parse.with_pattern(r"((?P=word))", regex_group_count=1)
+        def grouped_backref(text):
+            return text
+
+    r = parse.parse("{word:w} {:Same} {:w}", "cat cat dog", {"Same": grouped_backref})
+    assert (r["word"], r[0], r[1]) == ("cat", "cat", "dog")
+    assert r.spans[1] == (8, 11)
