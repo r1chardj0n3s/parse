@@ -254,3 +254,53 @@ def test_ts_type_rejects_oversized_day():
     assert parse.parse("{:ts}", "Jan " + "9" * 20 + " 12:00:00") is None
     assert parse.parse("{:ts}", "Jan " + "9" * 5000 + " 12:00:00") is None
     assert parse.parse("{:ts}", "Jan 21 12:00:00")[0].day == 21
+
+
+def test_extra_type_pattern_group_count_is_detected():
+    # with_pattern()'s regex_group_count is optional, so an undeclared group in
+    # the pattern left the fields after it pointing at the wrong regex group:
+    # the second field came back with the first field's value and span
+    @parse.with_pattern(r"((\d+))")
+    def undeclared(text):
+        return int(text)
+
+    r = parse.parse("{:Num} {:Num}", "42 43", {"Num": undeclared})
+    assert (r[0], r[1]) == (42, 43)
+    assert (r.spans[0], r.spans[1]) == ((0, 2), (3, 5))
+
+    # the field after the custom type need not be a custom type itself
+    r = parse.parse("{:Num} {:d}", "42 43", {"Num": undeclared})
+    assert (r[0], r[1]) == (42, 43)
+
+    # a pattern attached without the decorator carries no count at all
+    def no_attribute(text):
+        return int(text)
+
+    no_attribute.pattern = r"(\d+)"
+    r = parse.parse("{:Num} {:Num}", "42 43", {"Num": no_attribute})
+    assert (r[0], r[1]) == (42, 43)
+
+    # a declared count is ignored, right or wrong
+    for count in (1, 2, 3):
+        undeclared.regex_group_count = count
+        r = parse.parse("{:Num} {:Num}", "42 43", {"Num": undeclared})
+        assert (r[0], r[1]) == (42, 43), count
+
+    # a pattern that only compiles as part of the whole regex has nothing to
+    # count, so the declared count is used for it
+    @parse.with_pattern(r"(?P=word)")
+    def backref(text):
+        return text
+
+    r = parse.parse("{word:w} {:Same}", "ab ab", {"Same": backref})
+    assert (r["word"], r[0]) == ("ab", "ab")
+
+    with pytest.warns(DeprecationWarning):
+
+        @parse.with_pattern(r"((?P=word))", regex_group_count=1)
+        def grouped_backref(text):
+            return text
+
+    r = parse.parse("{word:w} {:Same} {:w}", "cat cat dog", {"Same": grouped_backref})
+    assert (r["word"], r[0], r[1]) == ("cat", "cat", "dog")
+    assert r.spans[1] == (8, 11)

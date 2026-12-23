@@ -113,7 +113,7 @@ def test_with_pattern_and_regex_group_count():
     assert_mismatch(parser2, "test liter-30", "unit")
 
 
-def test_with_pattern_and_wrong_regex_group_count_raises_error():
+def test_with_pattern_and_wrong_regex_group_count_is_ignored():
     # -- SPECIAL-CASE:
     # Regex-grouping is used in user-defined type, but wrong value is provided.
     @parse.with_pattern(r"(meter|kilometer)", regex_group_count=1)
@@ -125,17 +125,34 @@ def test_with_pattern_and_wrong_regex_group_count_raises_error():
         return int(text)
 
     # -- CASE: Unnamed-params (affected)
-    BAD_REGEX_GROUP_COUNTS_AND_ERRORS = [
-        (None, ValueError),
-        (0, ValueError),
-        (2, IndexError),
-    ]
-    for bad_regex_group_count, error_class in BAD_REGEX_GROUP_COUNTS_AND_ERRORS:
+    # the count is read off the pattern, so a wrong one (or a missing one)
+    # no longer shifts the fields after it
+    BAD_REGEX_GROUP_COUNTS = [None, 0, 2]
+    for bad_regex_group_count in BAD_REGEX_GROUP_COUNTS:
         parse_unit.regex_group_count = bad_regex_group_count  # -- OVERRIDE-HERE
         type_converters = {"Number": parse_number, "Unit": parse_unit}
         parser = parse.Parser("test {:Unit}-{:Number}", type_converters)
-        with pytest.raises(error_class):
-            parser.parse("test meter-10")
+        assert_fixed_match(parser, "test meter-10", ("meter", 10))
+
+
+def test_with_pattern_regex_group_count_is_deprecated():
+    # the argument is unused now, so passing it warns instead of silently
+    # doing nothing
+    with pytest.warns(DeprecationWarning):
+
+        @parse.with_pattern(r"(meter|kilometer)", regex_group_count=1)
+        def parse_unit(text):
+            return text.strip()
+
+    @parse.with_pattern(r"\d+")
+    def parse_number(text):
+        return int(text)
+
+    # -- CASE: it is still accepted and the following field still lines up
+    parser = parse.Parser(
+        "test {:Unit}-{:Number}", {"Number": parse_number, "Unit": parse_unit}
+    )
+    assert_fixed_match(parser, "test meter-10", ("meter", 10))
 
 
 def test_with_pattern_and_regex_group_count_is_none():

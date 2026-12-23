@@ -3,6 +3,7 @@ from __future__ import absolute_import
 import logging
 import re
 import sys
+import warnings
 from datetime import datetime
 from datetime import time
 from datetime import timedelta
@@ -36,9 +37,19 @@ def with_pattern(pattern, regex_group_count=None):
         >>> parse_number.pattern = r"\d+"
 
     :param pattern: regular expression pattern (as text)
-    :param regex_group_count: Indicates how many regex-groups are in pattern.
+    :param regex_group_count: Deprecated; the groups are counted off the
+        pattern, except when it only compiles as part of the whole
+        expression.
     :return: wrapped function
     """
+    if regex_group_count is not None:
+        warnings.warn(
+            "the regex_group_count argument of with_pattern() is deprecated;"
+            " the groups are counted off the pattern, except when it only"
+            " compiles as part of the whole expression",
+            DeprecationWarning,
+            stacklevel=2,
+        )
 
     def decorator(func):
         func.pattern = pattern
@@ -718,10 +729,17 @@ class Parser(object):
         if type in self._extra_types:
             type_converter = self._extra_types[type]
             s = getattr(type_converter, "pattern", r".+?")
-            regex_group_count = getattr(type_converter, "regex_group_count", 0)
-            if regex_group_count is None:
-                regex_group_count = 0
-            self._group_index += regex_group_count
+            # with_pattern()'s regex_group_count is optional and not always
+            # right, so count the groups off the pattern instead - a wrong
+            # count leaves every later field reading some other field's group
+            try:
+                group_count = re.compile(s).groups
+            except re.error:
+                # only valid together with the rest of the pattern, e.g. a
+                # (?P=name) backreference to an earlier named field, so there
+                # is nothing to count and the declared count is all we have
+                group_count = getattr(type_converter, "regex_group_count", 0) or 0
+            self._group_index += group_count
             conv[group] = convert_first(type_converter)
         elif type == "n":
             # [0-9], not \d: int_convert drops any digit outside 0-9
