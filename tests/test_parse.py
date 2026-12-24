@@ -880,10 +880,30 @@ def test_letters():
 
 def test_strftime_strptime_roundtrip():
     dt = datetime.now()
-    fmt = "_".join([k for k in parse.dt_format_to_regex if k != "%z"])
+    # strptime supports ISO week directives on Python 3.6+, but the local
+    # C library does not necessarily support them in strftime.
+    fmt = "_".join(k for k in parse.dt_format_to_regex if k not in ("%z", "%G", "%V", "%u"))
     s = dt.strftime(fmt)
     [res] = parse.parse("{:" + fmt + "}", s)
     assert res == dt
+
+
+@pytest.mark.skipif(sys.version_info < (3, 6), reason="ISO week directives need Python 3.6")
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [("2020-W01-1", date(2019, 12, 30)), ("2020-W53-7", date(2021, 1, 3))],
+)
+def test_iso_week_date(text, expected):
+    assert parse.parse("{:%G-W%V-%u}", text).fixed == (expected,)
+
+
+@pytest.mark.skipif(sys.version_info < (3, 6), reason="ISO week directives need Python 3.6")
+def test_iso_week_datetime_followed_by_a_field():
+    result = parse.search(
+        "logged {:%G-W%V-%u %H:%M}: {:d}",
+        "record: logged 2020-W53-7 06:59: 42",
+    )
+    assert result.fixed == (datetime(2021, 1, 3, 6, 59), 42)
 
 
 def test_parser_format():
