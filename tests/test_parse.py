@@ -715,6 +715,11 @@ def test_datetimes():
     )
 
 
+def test_http_datetime_without_timezone():
+    result = parse.parse("{:th} {}", "21/Nov/2011:10:21:36 spam")
+    assert result.fixed == (datetime(2011, 11, 21, 10, 21, 36), "spam")
+
+
 def test_datetime_group_count():
     # test we increment the group count correctly for datetimes
     r = parse.parse("{:ti} {}", "1972-01-01 spam")
