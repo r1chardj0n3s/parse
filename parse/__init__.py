@@ -810,7 +810,7 @@ class Parser(object):
             self._group_index += 8
         elif type == "th":
             # slight flexibility here from the stock Apache format
-            s = r"(\d{1,2}[-/]%s[-/]\d{4}):%s%s" % (MONTHS_PAT, TIME_PAT, TZ_PAT)
+            s = r"(\d{1,2}[-/]%s[-/]\d{4}):%s%s?" % (MONTHS_PAT, TIME_PAT, TZ_PAT)
             n = self._group_index
             conv[group] = partial(date_convert, dmy=n + 1, hms=n + 3, tz=n + 6)
             self._group_index += 6
