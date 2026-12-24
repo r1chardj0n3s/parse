@@ -285,10 +285,10 @@ def date_convert(
 
 
 def strf_date_convert(x, _, type):
-    is_date = any("%" + x in type for x in "aAwdbBmyYjUW")
+    is_date = any("%" + x in type for x in "aAwudbBmyYGjUVW")
     is_time = any("%" + x in type for x in "HIpMSfz")
 
-    if "%y" not in type and "%Y" not in type:  # year not specified
+    if not any(year in type for year in ("%y", "%Y", "%G")):
         # Parse against the current year rather than strptime's default of
         # 1900, so that Feb 29 and %j day numbers resolve in the right year.
         x = "%s %d" % (x, datetime.today().year)
@@ -329,6 +329,12 @@ dt_format_to_regex = {
     "%U": "[0-9]{1,2}",
     "%W": "[0-9]{1,2}",
 }
+
+# strptime gained the ISO week-year, week number and weekday in Python 3.6.
+if sys.version_info >= (3, 6):
+    dt_format_to_regex.update(
+        {"%G": "[0-9]{4}", "%V": "(?:5[0-3]|[1-4][0-9]|0[1-9]|[0-9])", "%u": "[1-7]"}
+    )
 
 # Compile a regular expression pattern that matches any date/time format symbol.
 dt_format_symbols_re = re.compile("|".join(dt_format_to_regex))
