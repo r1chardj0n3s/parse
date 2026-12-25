@@ -466,6 +466,9 @@ This section is no longer maintained. Review current release notes at
 
 https://github.com/r1chardj0n3s/parse/releases
 
+- Unreleased: a width on x, o and b fields now bounds how many digits the
+  field may match, like the d type; previously the width was treated as a
+  minimum, so ``{:02x}`` could match more than two digits
 - 1.22.3 Preserve timezone offsets in strftime time-only results (thanks @xiehuanyi)
 - 1.22.2 Fix negative Decimals, parse nan/inf handling for float (thanks @Sreekant13)
 - 1.22.1 Parse zero-precision floats formatted without a decimal point (thanks @SAY-5)
