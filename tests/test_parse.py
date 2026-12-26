@@ -944,3 +944,13 @@ def test_flexible_time_without_timezone_stays_naive():
     result = parse.parse('{:%H:%M:%S}', '12:34:56')
     assert result.fixed[0] == datetime(1900, 1, 1, 12, 34, 56).time()
     assert result.fixed[0].tzinfo is None
+
+
+@pytest.mark.parametrize("fmt, text", [
+    ("{:tg}", "21/11/2011"),
+    ("{:ta}", "11/21/2011"),
+])
+def test_date_without_time_leaves_meridiem_for_next_field(fmt, text):
+    result = parse.parse(fmt + " {}", text + " PM meeting")
+    assert result.fixed == (datetime(2011, 11, 21), "PM meeting")
+    assert parse.parse(fmt, text + " AM") is None
