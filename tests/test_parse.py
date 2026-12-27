@@ -304,6 +304,13 @@ def test_numbers():
     y("a {:e} b", "a 1.10000e10 b", 1.1e10)
     y("a {:e} b", "a 1.0e-10 b", 1.0e-10)
     y("a {:e} b", "a 1.0e+10 b", 1.0e10)
+    # issue318: integer mantissa with an exponent, no decimal point
+    y("a {:e} b", "a 1e5 b", 1e5)
+    y("a {:e} b", "a 1e-10 b", 1e-10)
+    y("a {:E} b", "a 1E5 b", 1e5)
+    y("a {:e} b", "a +1e5 b", 1e5)
+    y("a {:e} b", "a -2E+3 b", -2e3)
+    n("a {:e} b", "a 1e b", None)
     # can't actually test this one on values 'cos nan != nan
     y("a {:e} b", "a nan b", float("nan"), str_equals=True)
     y("a {:e} b", "a NAN b", float("nan"), str_equals=True)
