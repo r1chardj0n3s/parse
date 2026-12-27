@@ -715,6 +715,12 @@ class Parser(object):
         type = format["type"]
         is_numeric = type and type in "n%fFegdobxEGX"
         conv = self._type_conversions
+        # a width caps the digits a numeric field takes, so two fixed-width
+        # fields side by side split where format() put the boundary
+        if format.get("width"):
+            digits = r"{1,%s}" % int(format["width"])
+        else:
+            digits = "+"
         if type in self._extra_types:
             type_converter = self._extra_types[type]
             s = getattr(type_converter, "pattern", r".+?")
@@ -729,15 +735,15 @@ class Parser(object):
             self._group_index += 1
             conv[group] = int_convert(10)
         elif type == "b":
-            s = r"(0[bB])?[01]+"
+            s = r"(0[bB])?[01]%s" % digits
             conv[group] = int_convert(2)
             self._group_index += 1
         elif type == "o":
-            s = r"(0[oO])?[0-7]+"
+            s = r"(0[oO])?[0-7]%s" % digits
             conv[group] = int_convert(8)
             self._group_index += 1
         elif type in ("x", "X"):
-            s = r"(0[xX])?[0-9a-fA-F]+"
+            s = r"(0[xX])?[0-9a-fA-F]%s" % digits
             conv[group] = int_convert(16)
             self._group_index += 1
         elif type == "%":
@@ -763,12 +769,8 @@ class Parser(object):
             self._group_index += 2
             conv[group] = convert_first(float)
         elif type == "d":
-            if format.get("width"):
-                width = r"{1,%s}" % int(format["width"])
-            else:
-                width = "+"
             s = r"[-+ ]?[0-9{g}]{w}|[-+ ]?0[xX][0-9a-fA-F{g}]{w}|[-+ ]?0[bB][01{g}]{w}|[-+ ]?0[oO][0-7{g}]{w}".format(
-                w=width,
+                w=digits,
                 g=format.get("grouping", ""),
             )
             conv[group] = int_convert()
