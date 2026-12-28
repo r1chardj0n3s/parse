@@ -262,6 +262,9 @@ def test_numbers():
     y("a {:%} b", "a 100% b", 1)
     y("a {:%} b", "a 50% b", 0.5)
     y("a {:%} b", "a 50.1% b", 0.501)
+    # like {:f}/{:e}, a leading decimal point is accepted
+    y("a {:%} b", "a .5% b", 0.005)
+    y("a {:%} b", "a -.5% b", -0.005)
 
     y("a {:n} b", "a 100 b", 100)
     y("a {:n} b", "a 1,000 b", 1000)
@@ -330,6 +333,10 @@ def test_numbers():
     y("a {:G} b", "a 1 b", 1)
     y("a {:G} b", "a 1E10 b", 1e10)
     y("a {:G} b", "a 1.0E10 b", 1.0e10)
+    # like {:f}/{:e}, a leading decimal point is accepted
+    y("a {:g} b", "a .5 b", 0.5)
+    y("a {:g} b", "a -.5e1 b", -5.0)
+    y("a {:G} b", "a .5E1 b", 5.0)
 
     y("a {:b} b", "a 1000 b", 8)
     y("a {:b} b", "a 0b1000 b", 8)
