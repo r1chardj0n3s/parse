@@ -741,7 +741,8 @@ class Parser(object):
             conv[group] = int_convert(16)
             self._group_index += 1
         elif type == "%":
-            s = r"\d+(\.\d+)?%"
+            # like f/e, accept a leading decimal point (".5%")
+            s = r"(?:\d+(\.\d+)?|\.\d+)%"
             self._group_index += 1
             conv[group] = percentage
         elif type in ("f", "F"):
@@ -759,7 +760,8 @@ class Parser(object):
             s = r"(?:\d*\.\d+[eE][-+]?\d+|nan|NAN|inf|INF)"
             conv[group] = convert_first(float)
         elif type in ("g", "G"):
-            s = r"(?:\d+(\.\d+)?([eE][-+]?\d+)?|nan|NAN|inf|INF)"
+            # like f/e, accept a leading decimal point (".5", ".5e1")
+            s = r"(?:(?:\d+(\.\d+)?|\.\d+)([eE][-+]?\d+)?|nan|NAN|inf|INF)"
             self._group_index += 2
             conv[group] = convert_first(float)
         elif type == "d":
