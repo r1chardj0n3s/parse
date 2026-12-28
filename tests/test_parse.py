@@ -940,6 +940,33 @@ def test_strftime_timezone_zulu():
     assert result.fixed[0].utcoffset() == timedelta(0)
 
 
+@pytest.mark.skipif(sys.version_info.major == 2, reason="%z is an invalid directive in Python 2")
+@pytest.mark.parametrize("offset", ["+0530", "-04:30", "+01:02:03", "Z"])
+def test_repeated_timezone(offset):
+    text = "12:30 %s %s" % (offset, offset)
+    expected = datetime.strptime("12:30 " + offset, "%H:%M %z").timetz()
+    result = parse.parse("{:%H:%M %z %z}", text)
+    assert result[0].isoformat() == expected.isoformat()
+
+
+@pytest.mark.skipif(sys.version_info.major == 2, reason="%z is an invalid directive in Python 2")
+def test_repeated_timezone_is_local_to_each_field():
+    fmt = "{dt:%Y-%m-%dT%H:%M%z %z}|{:%z%H:%M%z%z}|{:d}"
+    text = "2024-03-05T12:30+0530 +0530|-040009:15-0400-0400|42"
+    result = parse.parse(fmt, text, evaluate_result=False).evaluate_result()
+    assert result["dt"].isoformat() == "2024-03-05T12:30:00+05:30"
+    assert result[0].isoformat() == "09:15:00-04:00"
+    assert result[1] == 42
+    assert text[slice(*result.spans[1])] == "42"
+
+
+@pytest.mark.skipif(sys.version_info.major == 2, reason="%z is an invalid directive in Python 2")
+def test_conflicting_timezone_repetitions_do_not_match():
+    fmt = "{:%H:%M %z %z}"
+    assert parse.parse(fmt, "12:30 +0530 +0430", evaluate_result=False) is None
+    assert parse.search("at " + fmt + "!", "at 12:30 Z z!") is None
+
+
 def test_flexible_time_without_timezone_stays_naive():
     result = parse.parse('{:%H:%M:%S}', '12:34:56')
     assert result.fixed[0] == datetime(1900, 1, 1, 12, 34, 56).time()
