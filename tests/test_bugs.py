@@ -254,3 +254,14 @@ def test_ts_type_rejects_oversized_day():
     assert parse.parse("{:ts}", "Jan " + "9" * 20 + " 12:00:00") is None
     assert parse.parse("{:ts}", "Jan " + "9" * 5000 + " 12:00:00") is None
     assert parse.parse("{:ts}", "Jan 21 12:00:00")[0].day == 21
+
+
+def test_te_type_accepts_folding_whitespace():
+    # the date components are joined by "\s+" but were split on a single
+    # separator, so a second space raised "too many values to unpack"
+    aest = parse.FixedTzOffset(10 * 60, "+1000")
+    expected = datetime(1972, 1, 20, 10, 21, 36, tzinfo=aest)
+    for date in ("20 Jan 1972", "20  Jan 1972", "20 Jan  1972", "20\t Jan\r\n1972"):
+        string = "Mon, %s 10:21:36 +1000" % date
+        assert parse.parse("{:te}", string)[0] == expected, string
+    assert parse.parse("{:te}", "20  Jan  1972 10:21:36 +1000")[0] == expected
