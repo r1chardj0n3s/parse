@@ -172,7 +172,9 @@ MONTHS_MAP = {
 DAYS_PAT = r"(Mon|Tue|Wed|Thu|Fri|Sat|Sun)"
 MONTHS_PAT = r"(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)"
 ALL_MONTHS_PAT = r"(%s)" % "|".join(MONTHS_MAP)
-TIME_PAT = r"(\d{1,2}:\d{1,2}(:\d{1,2}(\.\d+)?)?)"
+# hour, minute and second are bounded to the values time()/datetime() accept;
+# a wider run simply does not match rather than raising out of parse()
+TIME_PAT = r"((?:[01]?[0-9]|2[0-3]):[0-5]?[0-9](:[0-5]?[0-9](\.\d+)?)?)"
 AM_PAT = r"(\s+[AP]M)"
 TZ_PAT = r"(\s+[-+]\d\d?:?\d\d)"
 
@@ -239,7 +241,7 @@ def date_convert(
         elif am == "PM" and H == 12:
             # no correction needed: 12PM is midday, 12:00 by 24 hour clock
             pass
-        elif am == "PM":
+        elif am == "PM" and H < 12:
             H += 12
 
     if tz is not None:
@@ -829,7 +831,7 @@ class Parser(object):
             conv[group] = partial(date_convert, hms=n + 1, am=n + 4, tz=n + 5)
             self._group_index += 5
         elif type == "ts":
-            s = r"%s(\s+)(\d{1,2})(\s+)(\d{1,2}:\d{1,2}:\d{1,2})?" % MONTHS_PAT
+            s = r"%s(\s+)(\d{1,2})(\s+)((?:[01]?[0-9]|2[0-3]):[0-5]?[0-9]:[0-5]?[0-9])?" % MONTHS_PAT
             n = self._group_index
             conv[group] = partial(date_convert, mm=n + 1, dd=n + 3, hms=n + 5)
             self._group_index += 5
