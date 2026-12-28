@@ -254,3 +254,23 @@ def test_ts_type_rejects_oversized_day():
     assert parse.parse("{:ts}", "Jan " + "9" * 20 + " 12:00:00") is None
     assert parse.parse("{:ts}", "Jan " + "9" * 5000 + " 12:00:00") is None
     assert parse.parse("{:ts}", "Jan 21 12:00:00")[0].day == 21
+
+
+def test_right_aligned_decimal_wider_than_width_keeps_first_character():
+    # a fill character that can also start the number ("-" or a digit) was
+    # eaten as padding even when the value was wider than the field width
+    # and no padding had been added, silently changing the value
+    from decimal import Decimal
+
+    for fmt, value in [
+        ("{:->8F}", Decimal("-12345678.9")),
+        ("{:1>8F}", Decimal("12345678.9")),
+    ]:
+        string = fmt.format(value)
+        result = parse.parse(fmt, string)
+        assert result[0] == value, string
+        assert result.spans[0] == (0, len(string))
+
+    # padding is still stripped when it really is padding
+    assert parse.parse("{:*>8F}", "****1.23")[0] == Decimal("1.23")
+    assert parse.parse("{:->8F}", "----1.23")[0] == Decimal("-1.23")
