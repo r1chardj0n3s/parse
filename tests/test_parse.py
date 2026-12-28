@@ -544,6 +544,51 @@ def test_max_timezone_hours():
     assert r[0].utcoffset() == timedelta(hours=23, minutes=59)
 
 
+@pytest.mark.parametrize(
+    "fmt,text",
+    [
+        ("{:tt}", "25:00"),
+        ("{:tt}", "99:99"),
+        ("{:tt}", "10:60"),
+        ("{:tt}", "10:30:60"),
+        ("{:ti}", "2024-01-01T24:00"),
+        ("{:ti}", "2024-01-01T10:00:99"),
+        ("{:te}", "Mon, 01 Jan 2024 24:00:00 +0000"),
+        ("{:tg}", "01/01/2024 99:99"),
+        ("{:ta}", "01/01/2024 99:99"),
+        ("{:th}", "01/Jan/2024:24:00:00 +0000"),
+        ("{:tc}", "Mon Jan 01 24:00:00 2024"),
+        ("{:ts}", "Jan 01 24:00:00"),
+    ],
+)
+def test_invalid_time_components(fmt, text):
+    # these used to match and then raise out of datetime()/time()
+    assert parse.parse(fmt, text) is None
+    assert parse.search("[%s]" % fmt, "[%s]" % text) is None
+
+
+def test_max_time_components():
+    assert parse.parse("{:tt}", "23:59:59.999999")[0] == time(23, 59, 59, 999999)
+    assert parse.parse("{:tt}", "1:2:3")[0] == time(1, 2, 3)
+    r = parse.parse("{:ti}", "2024-01-01T23:59:59")
+    assert r[0] == datetime(2024, 1, 1, 23, 59, 59)
+
+
+@pytest.mark.parametrize(
+    "text,expected",
+    [
+        ("12:00 AM", time(0, 0)),
+        ("1:00 PM", time(13, 0)),
+        ("11:59 PM", time(23, 59)),
+        ("12:00 PM", time(12, 0)),
+        ("13:00 PM", time(13, 0)),
+        ("23:00 PM", time(23, 0)),
+    ],
+)
+def test_meridiem_does_not_push_the_hour_past_23(text, expected):
+    assert parse.parse("{:tt}", text)[0] == expected
+
+
 def test_datetimes():
     def y(fmt, s, e, tz=None):
         p = parse.compile(fmt)
