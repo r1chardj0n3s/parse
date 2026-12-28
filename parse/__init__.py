@@ -284,9 +284,15 @@ def date_convert(
     return d
 
 
-def strf_date_convert(x, _, type):
+def strf_date_convert(x, match, type, offset_group=None):
     is_date = any("%" + x in type for x in "aAwdbBmyYjUW")
     is_time = any("%" + x in type for x in "HIpMSfz")
+
+    if offset_group is not None:
+        # strptime gives every %z the same group name. The regex has checked
+        # that the repetitions are identical, so quote them as literal text.
+        first, rest = type.split("%z", 1)
+        type = first + "%z" + rest.replace("%z", match.group(offset_group))
 
     if "%y" not in type and "%Y" not in type:  # year not specified
         # Parse against the current year rather than strptime's default of
@@ -774,8 +780,18 @@ class Parser(object):
             conv[group] = int_convert()
             # do not specify number base, determine it automatically
         elif any(k in type for k in dt_format_to_regex):
-            s = get_regex_for_datetime_format(type)
-            conv[group] = partial(strf_date_convert, type=type)
+            offset_group = None
+            if type.count("%z") > 1:
+                # Reuse the first offset within this field only. Even for a
+                # case-insensitive parser, a UTC designator must be uppercase.
+                offset_group = "_parse_offset_%d" % self._group_index
+                parts = [get_regex_for_datetime_format(p) for p in type.split("%z")]
+                offset = "(?P<%s>%s)" % (offset_group, dt_format_to_regex["%z"])
+                repeat = "(?-i:(?P=%s))" % offset_group
+                s = parts[0] + offset + repeat.join(parts[1:])
+            else:
+                s = get_regex_for_datetime_format(type)
+            conv[group] = partial(strf_date_convert, type=type, offset_group=offset_group)
             # the generated pattern may contain capture groups of its own, so
             # account for them - otherwise the fields after this one are read
             # from the wrong match groups

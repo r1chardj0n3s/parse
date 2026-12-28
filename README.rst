@@ -214,6 +214,9 @@ The type can also be a datetime format string, following the
 `1989 C standard format codes`_, e.g. ``%Y-%m-%d``. Depending on the
 directives contained in the format string, parsed output may be an instance
 of ``datetime.datetime``, ``datetime.time``, or ``datetime.date``.
+If a single field contains more than one ``%z``, each occurrence must match
+the same UTC offset text. For example, ``{:%H:%M %z %z}`` matches
+``12:30 +0530 +0530``.
 
 .. code-block:: pycon
 
