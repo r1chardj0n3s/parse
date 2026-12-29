@@ -690,8 +690,22 @@ class Parser(object):
                         % (format, name, self._name_types[name])
                     )
                 group = self._name_to_group_map[name]
-                # match previously-seen value
-                return r"(?P=%s)" % group
+                # match previously-seen value, allowing for the same
+                # padding the first occurrence stripped off its capture
+                backreference = r"(?P=%s)" % group
+                if format:
+                    repeated = extract_format(format, self._extra_types)
+                    align = repeated["align"]
+                    if repeated["width"] and not align:
+                        align = ">"
+                    fill = re.escape(repeated["fill"] or " ")
+                    if align == "<":
+                        return "%s%s*" % (backreference, fill)
+                    elif align == ">":
+                        return "%s*%s" % (fill, backreference)
+                    elif align == "^":
+                        return "%s*%s%s*" % (fill, backreference, fill)
+                return backreference
             else:
                 group = self._to_group_name(name)
                 self._name_types[name] = format
