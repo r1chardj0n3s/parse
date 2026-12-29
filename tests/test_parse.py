@@ -177,6 +177,21 @@ def test_named_repeated_type_mismatch():
         parse.compile("{n:d} {n:w}")
 
 
+def test_named_repeated_padded():
+    # the padding around a repeated field is not part of the captured
+    # value, so the repeat has to consume its own padding
+    r = parse.parse("{x:>8F}|{x:>8F}", "    1.23|    1.23")
+    assert r.named == {"x": Decimal("1.23")}
+    r = parse.parse("{x:*>8F}|{x:*>8F}", "****1.23|****1.23")
+    assert r.named == {"x": Decimal("1.23")}
+    r = parse.parse("{x:<8F}|{x:<8F}", "1.23    |1.23    ")
+    assert r.named == {"x": Decimal("1.23")}
+    r = parse.parse("{x:^8F}|{x:^8F}", "  1.23  |  1.23  ")
+    assert r.named == {"x": Decimal("1.23")}
+    # a different second value still fails
+    assert parse.parse("{x:>8F}|{x:>8F}", "    1.23|    1.24") is None
+
+
 def test_mixed():
     # pull a fixed and named values out of string
     r = parse.parse("hello {} {name} {} {spam}", "hello world and other beings")
