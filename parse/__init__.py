@@ -767,9 +767,24 @@ class Parser(object):
                 width = r"{1,%s}" % int(format["width"])
             else:
                 width = "+"
-            s = r"[-+ ]?[0-9{g}]{w}|[-+ ]?0[xX][0-9a-fA-F{g}]{w}|[-+ ]?0[bB][01{g}]{w}|[-+ ]?0[oO][0-7{g}]{w}".format(
-                w=width,
-                g=format.get("grouping", ""),
+            grouping = format.get("grouping", "")
+            if grouping:
+                # a grouping separator only sits between digits, or right
+                # after a base prefix as in 0x_ff. In the digit class it also
+                # matched ",", "1," and "1,,2", and int_convert strips the
+                # separators before converting, so int() was handed "" and
+                # raised ValueError out of parse()
+                run = r"(?:[{c}]{g}?){w}(?<!{g})"
+                sep = r"{g}?"
+            else:
+                run = r"[{c}]{w}"
+                sep = ""
+            s = r"[-+ ]?{d}|[-+ ]?0[xX]{s}{x}|[-+ ]?0[bB]{s}{b}|[-+ ]?0[oO]{s}{o}".format(
+                d=run.format(c="0-9", g=grouping, w=width),
+                x=run.format(c="0-9a-fA-F", g=grouping, w=width),
+                b=run.format(c="01", g=grouping, w=width),
+                o=run.format(c="0-7", g=grouping, w=width),
+                s=sep.format(g=grouping),
             )
             conv[group] = int_convert()
             # do not specify number base, determine it automatically
