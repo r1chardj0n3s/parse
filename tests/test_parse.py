@@ -944,3 +944,8 @@ def test_flexible_time_without_timezone_stays_naive():
     result = parse.parse('{:%H:%M:%S}', '12:34:56')
     assert result.fixed[0] == datetime(1900, 1, 1, 12, 34, 56).time()
     assert result.fixed[0].tzinfo is None
+
+
+def test_width_larger_than_precision():
+    with pytest.raises(ValueError, match="width 5 is larger than precision 3"):
+        parse.parse("{:5.3}", "abc")

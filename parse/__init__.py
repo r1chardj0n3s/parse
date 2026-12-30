@@ -839,6 +839,11 @@ class Parser(object):
             s = r"\%s+" % type
         elif format.get("precision"):
             if format.get("width"):
+                if int(format["width"]) > int(format["precision"]):
+                    raise ValueError(
+                        "width %s is larger than precision %s"
+                        % (format["width"], format["precision"])
+                    )
                 s = r".{%s,%s}?" % (format["width"], format["precision"])
             else:
                 s = r".{1,%s}?" % format["precision"]
