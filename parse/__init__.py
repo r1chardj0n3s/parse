@@ -752,7 +752,7 @@ class Parser(object):
             self._group_index += 1
         elif type == "%":
             if format.get("grouping"):
-                s = r"[\d%s]+(\.\d+)?%%" % format["grouping"]
+                s = r"\d[\d%s]*(\.\d+)?%%" % format["grouping"]
             else:
                 s = r"\d+(\.\d+)?%"
             self._group_index += 1
@@ -763,19 +763,27 @@ class Parser(object):
             # for numeric types) stays in front of the whole alternation. Without
             # it, "[-+ ]?\d*\.\d+|nan|..." would bind the sign to the first branch
             # only, breaking negative parsing. nan/inf match the e/g types too.
-            digits = r"[\d%s]" % format["grouping"] if format.get("grouping") else r"\d"
-            if format.get("precision") == "0":
-                s = r"(?:%s+|nan|NAN|inf|INF)" % digits
+            if format.get("grouping"):
+                whole = r"\d[\d%s]*" % format["grouping"]
+                maybe_whole = r"(?:%s)?" % whole
             else:
-                s = r"(?:%s*\.\d+|nan|NAN|inf|INF)" % digits
+                whole = r"\d+"
+                maybe_whole = r"\d*"
+            if format.get("precision") == "0":
+                s = r"(?:%s|nan|NAN|inf|INF)" % whole
+            else:
+                s = r"(?:%s\.\d+|nan|NAN|inf|INF)" % maybe_whole
             conv[group] = grouped_convert(float if type == "f" else Decimal)
         elif type in ("e", "E"):
-            digits = r"[\d%s]" % format["grouping"] if format.get("grouping") else r"\d"
-            s = r"(?:%s*\.\d+[eE][-+]?\d+|nan|NAN|inf|INF)" % digits
+            if format.get("grouping"):
+                maybe_whole = r"(?:\d[\d%s]*)?" % format["grouping"]
+            else:
+                maybe_whole = r"\d*"
+            s = r"(?:%s\.\d+[eE][-+]?\d+|nan|NAN|inf|INF)" % maybe_whole
             conv[group] = grouped_convert(float)
         elif type in ("g", "G"):
-            digits = r"[\d%s]" % format["grouping"] if format.get("grouping") else r"\d"
-            s = r"(?:%s+(\.\d+)?([eE][-+]?\d+)?|nan|NAN|inf|INF)" % digits
+            whole = r"\d[\d%s]*" % format["grouping"] if format.get("grouping") else r"\d+"
+            s = r"(?:%s(\.\d+)?([eE][-+]?\d+)?|nan|NAN|inf|INF)" % whole
             self._group_index += 2
             conv[group] = grouped_convert(float)
         elif type == "d":
