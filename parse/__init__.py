@@ -200,11 +200,11 @@ def date_convert(
         m = groups[mm]
         d = groups[dd]
     elif ymd is not None:
-        y, m, d = re.split(r"[-/\s]", groups[ymd])
+        y, m, d = re.split(r"[-/\s]+", groups[ymd])
     elif mdy is not None:
-        m, d, y = re.split(r"[-/\s]", groups[mdy])
+        m, d, y = re.split(r"[-/\s]+", groups[mdy])
     elif dmy is not None:
-        d, m, y = re.split(r"[-/\s]", groups[dmy])
+        d, m, y = re.split(r"[-/\s]+", groups[dmy])
     elif d_m_y is not None:
         d, m, y = d_m_y
         d = groups[d]
