@@ -35,6 +35,8 @@ def test_parse() -> None:
 def test_search() -> None:
     result = search("{:d} {:d}", "123 456")
     assert_type(result, Result | None)
+    if result is not None:
+        assert_type(result.full_span, tuple[int, int] | None)
 
     result = search("{:d} {:d}", "123 456", evaluate_result=True)
     assert_type(result, Result | None)

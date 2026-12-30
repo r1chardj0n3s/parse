@@ -307,7 +307,7 @@ Result and Match Objects
 The result of a ``parse()`` and ``search()`` operation is either ``None`` (no match), a
 ``Result`` instance or a ``Match`` instance if ``evaluate_result`` is False.
 
-The ``Result`` instance has three attributes:
+The ``Result`` instance has four attributes:
 
 ``fixed``
    A tuple of the fixed-position, anonymous fields extracted from the input.
@@ -317,6 +317,18 @@ The ``Result`` instance has three attributes:
    A dictionary mapping the names and fixed position indices matched to a
    2-tuple slice range of where the match occurred in the input.
    The span does not include any stripped padding (alignment or width).
+``full_span``
+   The start and end offsets of the entire match, including literals and
+   padding. The end offset is exclusive. A manually constructed ``Result``
+   defaults to ``None`` for this attribute.
+
+For example, to replace a match including its surrounding brackets::
+
+    >>> text = "Count [12] left"
+    >>> result = search("[{:d}]", text)
+    >>> start, end = result.full_span
+    >>> text[:start] + str(result[0] + 1) + text[end:]
+    'Count 13 left'
 
 The ``Match`` instance has one method:
 
