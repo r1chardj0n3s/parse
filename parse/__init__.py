@@ -839,7 +839,16 @@ class Parser(object):
             s = r"\%s+" % type
         elif format.get("precision"):
             if format.get("width"):
-                s = r".{%s,%s}?" % (format["width"], format["precision"])
+                # format() truncates the value to ``precision`` characters
+                # and then pads it out to ``width`` characters, so the
+                # rendered field is at least ``width`` characters long and
+                # at most max(width, precision) characters long; using
+                # ``precision`` as the upper bound directly is wrong (and
+                # an invalid regex) when width > precision
+                max_len = max(int(format["width"]), int(format["precision"]))
+                s = r".{%s,%s}?" % (format["width"], max_len)
+            elif int(format["precision"]) == 0:
+                s = r".{0,0}"
             else:
                 s = r".{1,%s}?" % format["precision"]
         elif format.get("width"):
@@ -893,6 +902,18 @@ class Parser(object):
         if not type and not format["width"]:
             lead = "(?!%s)" % fill
             trail = "(?<!%s)" % fill
+
+        # an untyped (string) field with a width (or precision) is matched
+        # by a dot pattern, which matches the fill character itself, so
+        # adding fill* padding outside the capture group makes the padding
+        # ambiguous: the greedy fill* steals spaces that belong to the
+        # field and the lazy capture then steals the following literal
+        # separator, shifting every subsequent field (issue #99). The
+        # padding is part of the rendered field, so keep it inside the
+        # capture group; the width/precision quantifier on the capture
+        # already enforces the rendered length
+        if not type and (format.get("width") or format.get("precision")):
+            return s
 
         # align "=" has been handled
         if align == "<":

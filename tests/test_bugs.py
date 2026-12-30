@@ -254,3 +254,22 @@ def test_ts_type_rejects_oversized_day():
     assert parse.parse("{:ts}", "Jan " + "9" * 20 + " 12:00:00") is None
     assert parse.parse("{:ts}", "Jan " + "9" * 5000 + " 12:00:00") is None
     assert parse.parse("{:ts}", "Jan 21 12:00:00")[0].day == 21
+
+
+def test_width_and_precision_fields_match_format_output():
+    # issue #99: the padding of fixed-width string fields was ambiguous
+    # with the following separator, shifting every subsequent field
+    pattern = " {:4} {:2} {:4} {:1} {:12.3f}"
+    result = parse.parse(pattern, " SUWN  A    1 P -3062023.278")
+    assert result.fixed == ("SUWN", " A", "   1", "P", -3062023.278)
+    result = parse.parse(pattern, " URUM  A    1 P   193030.186")
+    assert result.fixed == ("URUM", " A", "   1", "P", 193030.186)
+
+
+def test_float_precision_is_not_exact():
+    # precision is a maximum for f/e (README), not an exact digit count:
+    # fewer or more digits than the precision must still parse
+    assert parse.parse("{:.2f}", "3.1").fixed == (3.1,)
+    assert parse.parse("{:.2f}", "3.14159").fixed == (3.14159,)
+    assert parse.parse("{:.2e}", "3.1e5").fixed == (310000.0,)
+    assert parse.parse("{:.2e}", "3.14159e5").fixed == (314159.0,)
