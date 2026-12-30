@@ -618,7 +618,7 @@ class Parser(object):
             spans[i] = m.span(n + 1)
 
         # and that's our result
-        return Result(fixed_fields, self._expand_named_fields(named_fields), spans)
+        return Result(fixed_fields, self._expand_named_fields(named_fields), spans, m.span())
 
     def _regex_replace(self, match):
         return "\\" + match.group(1)
@@ -916,10 +916,11 @@ class Result(object):
     Named results may be tested for existence using `'name' in result`.
     """
 
-    def __init__(self, fixed, named, spans):
+    def __init__(self, fixed, named, spans, full_span=None):
         self.fixed = fixed
         self.named = named
         self.spans = spans
+        self.full_span = full_span
 
     def __getitem__(self, item):
         if isinstance(item, (int, slice)):
