@@ -199,12 +199,14 @@ def date_convert(
         y = datetime.today().year
         m = groups[mm]
         d = groups[dd]
+    # the te pattern joins the date components with "\s+", so a separator run
+    # delimits one component here rather than several empty ones
     elif ymd is not None:
-        y, m, d = re.split(r"[-/\s]", groups[ymd])
+        y, m, d = re.split(r"[-/\s]+", groups[ymd])
     elif mdy is not None:
-        m, d, y = re.split(r"[-/\s]", groups[mdy])
+        m, d, y = re.split(r"[-/\s]+", groups[mdy])
     elif dmy is not None:
-        d, m, y = re.split(r"[-/\s]", groups[dmy])
+        d, m, y = re.split(r"[-/\s]+", groups[dmy])
     elif d_m_y is not None:
         d, m, y = d_m_y
         d = groups[d]
