@@ -111,7 +111,17 @@ class convert_first:
 
 
 def percentage(string, match):
-    return float(string[:-1]) / 100.0
+    return float(string[:-1].replace(",", "").replace("_", "")) / 100.0
+
+
+class grouped_convert:
+    """Convert a grouped number like 1,234.5 or 1_234.5."""
+
+    def __init__(self, converter):
+        self.converter = converter
+
+    def __call__(self, string, match):
+        return self.converter(string.replace(",", "").replace("_", ""))
 
 
 class FixedTzOffset(tzinfo):
@@ -741,7 +751,10 @@ class Parser(object):
             conv[group] = int_convert(16)
             self._group_index += 1
         elif type == "%":
-            s = r"\d+(\.\d+)?%"
+            if format.get("grouping"):
+                s = r"\d[\d%s]*(\.\d+)?%%" % format["grouping"]
+            else:
+                s = r"\d+(\.\d+)?%"
             self._group_index += 1
             conv[group] = percentage
         elif type in ("f", "F"):
@@ -750,18 +763,29 @@ class Parser(object):
             # for numeric types) stays in front of the whole alternation. Without
             # it, "[-+ ]?\d*\.\d+|nan|..." would bind the sign to the first branch
             # only, breaking negative parsing. nan/inf match the e/g types too.
-            if format.get("precision") == "0":
-                s = r"(?:\d+|nan|NAN|inf|INF)"
+            if format.get("grouping"):
+                whole = r"\d[\d%s]*" % format["grouping"]
+                maybe_whole = r"(?:%s)?" % whole
             else:
-                s = r"(?:\d*\.\d+|nan|NAN|inf|INF)"
-            conv[group] = convert_first(float if type == "f" else Decimal)
+                whole = r"\d+"
+                maybe_whole = r"\d*"
+            if format.get("precision") == "0":
+                s = r"(?:%s|nan|NAN|inf|INF)" % whole
+            else:
+                s = r"(?:%s\.\d+|nan|NAN|inf|INF)" % maybe_whole
+            conv[group] = grouped_convert(float if type == "f" else Decimal)
         elif type in ("e", "E"):
-            s = r"(?:\d*\.\d+[eE][-+]?\d+|nan|NAN|inf|INF)"
-            conv[group] = convert_first(float)
+            if format.get("grouping"):
+                maybe_whole = r"(?:\d[\d%s]*)?" % format["grouping"]
+            else:
+                maybe_whole = r"\d*"
+            s = r"(?:%s\.\d+[eE][-+]?\d+|nan|NAN|inf|INF)" % maybe_whole
+            conv[group] = grouped_convert(float)
         elif type in ("g", "G"):
-            s = r"(?:\d+(\.\d+)?([eE][-+]?\d+)?|nan|NAN|inf|INF)"
+            whole = r"\d[\d%s]*" % format["grouping"] if format.get("grouping") else r"\d+"
+            s = r"(?:%s(\.\d+)?([eE][-+]?\d+)?|nan|NAN|inf|INF)" % whole
             self._group_index += 2
-            conv[group] = convert_first(float)
+            conv[group] = grouped_convert(float)
         elif type == "d":
             if format.get("width"):
                 width = r"{1,%s}" % int(format["width"])

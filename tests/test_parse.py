@@ -944,3 +944,22 @@ def test_flexible_time_without_timezone_stays_naive():
     result = parse.parse('{:%H:%M:%S}', '12:34:56')
     assert result.fixed[0] == datetime(1900, 1, 1, 12, 34, 56).time()
     assert result.fixed[0].tzinfo is None
+
+
+def test_grouping_float():
+    assert parse.parse("{:,.2f}", "1,234.50").fixed == (1234.5,)
+    assert parse.parse("{:_f}", "1_234.5").fixed == (1234.5,)
+    assert parse.parse("{:,.0f}", "1,234").fixed == (1234.0,)
+    assert parse.parse("{:,.2%}", "1,234.50%").fixed == (12.345,)
+    assert parse.parse("{:,.2e}", "1,234.50e2").fixed == (123450.0,)
+    assert parse.parse("{:,g}", "1,234.5").fixed == (1234.5,)
+    from decimal import Decimal
+
+    assert parse.parse("{:,.2F}", "1,234.50").fixed == (Decimal("1234.50"),)
+
+
+def test_grouping_float_search_skips_lone_comma():
+    # A lone comma before the number is not part of it.
+    assert parse.search("{:,g}", "total, 1,234").fixed == (1234.0,)
+    assert parse.search("{:,.0f}", "total, 1,234").fixed == (1234.0,)
+    assert parse.search("{:,.2%}", "total, 1,234.50%").fixed == (12.345,)
