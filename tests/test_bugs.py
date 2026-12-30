@@ -264,3 +264,12 @@ def test_width_and_precision_fields_match_format_output():
     assert result.fixed == ("SUWN", " A", "   1", "P", -3062023.278)
     result = parse.parse(pattern, " URUM  A    1 P   193030.186")
     assert result.fixed == ("URUM", " A", "   1", "P", 193030.186)
+
+
+def test_float_precision_is_not_exact():
+    # precision is a maximum for f/e (README), not an exact digit count:
+    # fewer or more digits than the precision must still parse
+    assert parse.parse("{:.2f}", "3.1").fixed == (3.1,)
+    assert parse.parse("{:.2f}", "3.14159").fixed == (3.14159,)
+    assert parse.parse("{:.2e}", "3.1e5").fixed == (310000.0,)
+    assert parse.parse("{:.2e}", "3.14159e5").fixed == (314159.0,)

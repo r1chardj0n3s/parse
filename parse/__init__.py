@@ -752,20 +752,11 @@ class Parser(object):
             # only, breaking negative parsing. nan/inf match the e/g types too.
             if format.get("precision") == "0":
                 s = r"(?:\d+|nan|NAN|inf|INF)"
-            elif format.get("precision"):
-                # format() renders exactly ``precision`` digits after the
-                # decimal point, so require exactly that many
-                s = r"(?:\d*\.\d{%s}|nan|NAN|inf|INF)" % format["precision"]
             else:
                 s = r"(?:\d*\.\d+|nan|NAN|inf|INF)"
             conv[group] = convert_first(float if type == "f" else Decimal)
         elif type in ("e", "E"):
-            if format.get("precision") == "0":
-                s = r"(?:\d+[eE][-+]?\d+|nan|NAN|inf|INF)"
-            elif format.get("precision"):
-                s = r"(?:\d*\.\d{%s}[eE][-+]?\d+|nan|NAN|inf|INF)" % format["precision"]
-            else:
-                s = r"(?:\d*\.\d+[eE][-+]?\d+|nan|NAN|inf|INF)"
+            s = r"(?:\d*\.\d+[eE][-+]?\d+|nan|NAN|inf|INF)"
             conv[group] = convert_first(float)
         elif type in ("g", "G"):
             s = r"(?:\d+(\.\d+)?([eE][-+]?\d+)?|nan|NAN|inf|INF)"
