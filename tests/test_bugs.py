@@ -254,3 +254,19 @@ def test_ts_type_rejects_oversized_day():
     assert parse.parse("{:ts}", "Jan " + "9" * 20 + " 12:00:00") is None
     assert parse.parse("{:ts}", "Jan " + "9" * 5000 + " 12:00:00") is None
     assert parse.parse("{:ts}", "Jan 21 12:00:00")[0].day == 21
+
+
+def test_te_type_accepts_repeated_whitespace():
+    # the RFC 2822 date group separates its parts with \s+, but date_convert
+    # split it on a single whitespace character, so a longer run left empty
+    # parts behind and raised "too many values to unpack (expected 3)"
+    expected = datetime(2024, 1, 1, 10, 0)
+    for string in (
+        "1 Jan 2024 10:00:00 +0000",
+        "1  Jan 2024 10:00:00 +0000",
+        "1 Jan\t\t2024 10:00:00 +0000",
+        "Thu,  1   Jan   2024 10:00:00 +0000",
+    ):
+        result = parse.parse("{:te}", string)
+        assert result is not None, string
+        assert result[0].replace(tzinfo=None) == expected, string
