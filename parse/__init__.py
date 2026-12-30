@@ -752,11 +752,20 @@ class Parser(object):
             # only, breaking negative parsing. nan/inf match the e/g types too.
             if format.get("precision") == "0":
                 s = r"(?:\d+|nan|NAN|inf|INF)"
+            elif format.get("precision"):
+                # format() renders exactly ``precision`` digits after the
+                # decimal point, so require exactly that many
+                s = r"(?:\d*\.\d{%s}|nan|NAN|inf|INF)" % format["precision"]
             else:
                 s = r"(?:\d*\.\d+|nan|NAN|inf|INF)"
             conv[group] = convert_first(float if type == "f" else Decimal)
         elif type in ("e", "E"):
-            s = r"(?:\d*\.\d+[eE][-+]?\d+|nan|NAN|inf|INF)"
+            if format.get("precision") == "0":
+                s = r"(?:\d+[eE][-+]?\d+|nan|NAN|inf|INF)"
+            elif format.get("precision"):
+                s = r"(?:\d*\.\d{%s}[eE][-+]?\d+|nan|NAN|inf|INF)" % format["precision"]
+            else:
+                s = r"(?:\d*\.\d+[eE][-+]?\d+|nan|NAN|inf|INF)"
             conv[group] = convert_first(float)
         elif type in ("g", "G"):
             s = r"(?:\d+(\.\d+)?([eE][-+]?\d+)?|nan|NAN|inf|INF)"
@@ -839,7 +848,16 @@ class Parser(object):
             s = r"\%s+" % type
         elif format.get("precision"):
             if format.get("width"):
-                s = r".{%s,%s}?" % (format["width"], format["precision"])
+                # format() truncates the value to ``precision`` characters
+                # and then pads it out to ``width`` characters, so the
+                # rendered field is at least ``width`` characters long and
+                # at most max(width, precision) characters long; using
+                # ``precision`` as the upper bound directly is wrong (and
+                # an invalid regex) when width > precision
+                max_len = max(int(format["width"]), int(format["precision"]))
+                s = r".{%s,%s}?" % (format["width"], max_len)
+            elif int(format["precision"]) == 0:
+                s = r".{0,0}"
             else:
                 s = r".{1,%s}?" % format["precision"]
         elif format.get("width"):
@@ -893,6 +911,18 @@ class Parser(object):
         if not type and not format["width"]:
             lead = "(?!%s)" % fill
             trail = "(?<!%s)" % fill
+
+        # an untyped (string) field with a width (or precision) is matched
+        # by a dot pattern, which matches the fill character itself, so
+        # adding fill* padding outside the capture group makes the padding
+        # ambiguous: the greedy fill* steals spaces that belong to the
+        # field and the lazy capture then steals the following literal
+        # separator, shifting every subsequent field (issue #99). The
+        # padding is part of the rendered field, so keep it inside the
+        # capture group; the width/precision quantifier on the capture
+        # already enforces the rendered length
+        if not type and (format.get("width") or format.get("precision")):
+            return s
 
         # align "=" has been handled
         if align == "<":
