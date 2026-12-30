@@ -956,3 +956,10 @@ def test_grouping_float():
     from decimal import Decimal
 
     assert parse.parse("{:,.2F}", "1,234.50").fixed == (Decimal("1234.50"),)
+
+
+def test_grouping_float_search_skips_lone_comma():
+    # A lone comma before the number is not part of it.
+    assert parse.search("{:,g}", "total, 1,234").fixed == (1234.0,)
+    assert parse.search("{:,.0f}", "total, 1,234").fixed == (1234.0,)
+    assert parse.search("{:,.2%}", "total, 1,234.50%").fixed == (12.345,)
