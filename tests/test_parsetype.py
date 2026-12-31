@@ -214,3 +214,14 @@ def test_int_convert_stateless_base():
     parser = parse.Parser("{:d}")
     assert parser.parse("1234")[0] == 1234
     assert parser.parse("0b1011")[0] == 0b1011
+
+
+def test_numeric_override_respects_custom_pattern():
+    @parse.with_pattern(r"\d+")
+    def identifier(text):
+        return text
+
+    assert parse.search("{:d}", "-5", extra_types={"d": int})[0] == -5
+    parser = parse.compile("{:d}", extra_types={"d": identifier})
+    assert [r[0] for r in parser.findall("001 002 003")] == ["001", "002", "003"]
+    assert parser.parse("-001") is None

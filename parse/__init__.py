@@ -860,8 +860,9 @@ class Parser(object):
                     fill = "0"
                 s = r"%s*" % fill + s
 
-            # allow numbers to be prefixed with a sign
-            s = r"[-+ ]?" + s
+            # An explicit custom pattern decides whether to accept a sign.
+            if not hasattr(self._extra_types.get(type), "pattern"):
+                s = r"[-+ ]?" + s
 
         if not fill:
             fill = " "
