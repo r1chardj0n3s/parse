@@ -413,6 +413,19 @@ def test_flexible_datetimes():
     assert r[0] == date(1997, 7, 16)
 
 
+def test_flexible_datetime_literal_percent():
+    # %% is the strptime escape for a single literal percent sign, so a
+    # format containing it must match strftime's own output.
+    r = parse.parse("a {:%Y-%%-%H} b", "a 2026-%-10 b")
+    assert r[0] == datetime(2026, 1, 1, 10)
+
+    r = parse.parse("a {:%Y-%%} b", "a 2026-% b")
+    assert r[0] == date(2026, 1, 1)
+
+    # two percent signs in the input no longer match a %% template
+    assert parse.parse("a {:%Y-%%} b", "a 2026-%% b") is None
+
+
 def test_flexible_datetime_with_colon():
     r = parse.parse("{dt:%Y-%m-%d %H:%M:%S}", "2023-11-21 13:23:27")
     assert r.named["dt"] == datetime(2023, 11, 21, 13, 23, 27)

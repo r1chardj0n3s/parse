@@ -328,6 +328,8 @@ dt_format_to_regex = {
     "%j": "[0-9]{1,3}",
     "%U": "[0-9]{1,2}",
     "%W": "[0-9]{1,2}",
+    # strptime escape for a single literal percent sign
+    "%%": "%",
 }
 
 # Compile a regular expression pattern that matches any date/time format symbol.
