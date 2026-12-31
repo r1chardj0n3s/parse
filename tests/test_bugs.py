@@ -273,4 +273,8 @@ def test_right_aligned_decimal_wider_than_width_keeps_first_character():
 
     # padding is still stripped when it really is padding
     assert parse.parse("{:*>8F}", "****1.23")[0] == Decimal("1.23")
-    assert parse.parse("{:->8F}", "----1.23")[0] == Decimal("-1.23")
+    # within the width the text is ambiguous: both 1.23 and -1.23
+    # format to "----1.23" with a "-" fill, and the padded positive
+    # must round-trip, so this keeps reading as the positive value
+    assert format(Decimal("1.23"), "->8.2f") == "----1.23"
+    assert parse.parse("{:->8F}", "----1.23")[0] == Decimal("1.23")

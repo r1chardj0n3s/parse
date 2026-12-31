@@ -898,15 +898,23 @@ class Parser(object):
         if align == "<":
             s = "%s%s%s*" % (s, trail, fill)
         elif align == ">":
-            # a fill that can also start the number itself (a sign or a
-            # digit) must not be eaten greedily: when the value is wider
-            # than the field width no padding was added, so the first
-            # character belongs to the value and eating it changes the
-            # number. Match as little fill as possible so the intact
-            # number is preferred, and real padding is still stripped
-            # because the value cannot match until the padding is gone.
-            lazy = "?" if is_numeric and fill in "-+0123456789" else ""
-            s = "%s*%s%s%s" % (fill, lazy, lead, s)
+            # A fill that can also start the number itself (a sign or a
+            # digit) must not be eaten when the value is wider than the
+            # field width, because then no padding was added and the
+            # first character belongs to the value. Within the width the
+            # text is ambiguous (format(1.23, "->8.2f") and
+            # format(-1.23, "->8.2f") are both "----1.23"), so keep the
+            # greedy padding match there and only skip the fill when
+            # the numeric token is longer than the width.
+            if is_numeric and fill in "-+0123456789" and format["width"]:
+                wider = r"(?=[-+0-9A-Za-z_.,%%]{%d,}(?![-+0-9A-Za-z_.,%%]))" % (
+                    int(format["width"]) + 1
+                )
+                s = "(?:%s|%s*)%s%s" % (wider, fill, lead, s)
+            elif is_numeric and fill in "-+0123456789":
+                s = "%s*?%s%s" % (fill, lead, s)
+            else:
+                s = "%s*%s%s" % (fill, lead, s)
         elif align == "^":
             s = "%s*%s%s%s%s*" % (fill, lead, s, trail, fill)
 
