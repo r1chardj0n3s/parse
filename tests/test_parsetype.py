@@ -214,3 +214,14 @@ def test_int_convert_stateless_base():
     parser = parse.Parser("{:d}")
     assert parser.parse("1234")[0] == 1234
     assert parser.parse("0b1011")[0] == 0b1011
+
+
+def test_custom_type_name_with_leading_underscore():
+    @parse.with_pattern(r"\d+")
+    def parse_number(text):
+        return int(text)
+
+    result = parse.parse("{n:_num}", "12", {"_num": parse_number})
+    assert result.named == {"n": 12}
+    result = parse.parse("{n:,num}", "34", {",num": parse_number})
+    assert result.named == {"n": 34}
