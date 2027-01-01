@@ -390,7 +390,9 @@ def extract_format(format, extra_types):
         format = format[1:]
 
     # Extract grouping option
-    if format.startswith(","):
+    if format in extra_types:
+        pass
+    elif format.startswith(","):
         format = format[1:]
         grouping = ","
     elif format.startswith("_"):
