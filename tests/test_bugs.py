@@ -248,6 +248,15 @@ def test_d_type_space_sign_with_base_prefix():
     assert parse.parse("{:d}", " 12")[0] == 12
 
 
+def test_empty_format_spec_is_a_field():
+    # "{:}" and "{name:}" mean the same as "{}" and "{name}" in str.format(),
+    # but PARSE_RE wanted a character after the colon, so they were literal text
+    assert parse.parse("A{:}Z", "AhelloZ").fixed == ("hello",)
+    assert parse.parse("{:} {:}", "a b").fixed == ("a", "b")
+    assert parse.parse("{name:}!", "bob!").named == {"name": "bob"}
+    assert parse.parse("{:d}-{:}", "5-ok").fixed == (5, "ok")
+
+
 def test_ts_type_rejects_oversized_day():
     # the day group was unbounded, so a long run of digits was handed to
     # datetime() and raised OverflowError instead of simply not matching
