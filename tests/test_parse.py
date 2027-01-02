@@ -944,3 +944,18 @@ def test_flexible_time_without_timezone_stays_naive():
     result = parse.parse('{:%H:%M:%S}', '12:34:56')
     assert result.fixed[0] == datetime(1900, 1, 1, 12, 34, 56).time()
     assert result.fixed[0].tzinfo is None
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("1000", 1000),
+    ("1234567", 1234567),
+    ("-1000", -1000),
+    ("1,000", 1000),
+    ("1.234.567", 1234567),
+])
+def test_n_type_separators_are_optional(text, expected):
+    assert parse.parse("{:n}", text)[0] == expected
+
+
+def test_n_type_followed_by_another_field():
+    assert parse.parse("{:n} {:d}", "1234 5").fixed == (1234, 5)

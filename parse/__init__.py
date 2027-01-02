@@ -725,8 +725,8 @@ class Parser(object):
             conv[group] = convert_first(type_converter)
         elif type == "n":
             # [0-9], not \d: int_convert drops any digit outside 0-9
-            s = r"[0-9]{1,3}([,.][0-9]{3})*"
-            self._group_index += 1
+            # separators are optional: format() adds none in the default locale
+            s = r"(?:[0-9]{1,3}(?:[,.][0-9]{3})+|[0-9]+)"
             conv[group] = int_convert(10)
         elif type == "b":
             s = r"(0[bB])?[01]+"
