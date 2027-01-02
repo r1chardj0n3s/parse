@@ -254,3 +254,27 @@ def test_ts_type_rejects_oversized_day():
     assert parse.parse("{:ts}", "Jan " + "9" * 20 + " 12:00:00") is None
     assert parse.parse("{:ts}", "Jan " + "9" * 5000 + " 12:00:00") is None
     assert parse.parse("{:ts}", "Jan 21 12:00:00")[0].day == 21
+
+
+def test_base_prefixed_types_honour_width():
+    # issue149: the b, o and x patterns ignored the width, so the first of
+    # two fixed-width fields ate the digits of the second: "001002" read as
+    # {x:03x}{y:03x} gave x=0x100 and y=0x2
+    assert parse.parse("{x:03x}{y:03x}", "001002").named == {"x": 1, "y": 2}
+    for type in "boxX":
+        for value in (1, 2, 7, 15):
+            format_ = "{x:08" + type + "}{y:08" + type + "}"
+            string = format_.format(x=value, y=value + 1)
+            result = parse.parse(format_, string)
+            assert result is not None, string
+            assert result.named == {"x": value, "y": value + 1}, string
+    # without a width they still take every digit that is there
+    assert parse.parse("{:x}", "deadbeef")[0] == 0xDEADBEEF
+    assert parse.parse("{:8x}", "0xff")[0] == 0xFF
+    # a width is only a minimum for format(), so a value wider than the width
+    # has to keep parsing: format(256, "02x") is "100" and format(300, "08b")
+    # is nine digits long
+    for type_, value, width in (("x", 256, 2), ("b", 300, 8), ("o", 4096, 3)):
+        string = format(value, "0%d%s" % (width, type_))
+        assert len(string) > width, string
+        assert parse.parse("{:0%d%s}" % (width, type_), string)[0] == value
