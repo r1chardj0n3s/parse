@@ -271,3 +271,10 @@ def test_base_prefixed_types_honour_width():
     # without a width they still take every digit that is there
     assert parse.parse("{:x}", "deadbeef")[0] == 0xDEADBEEF
     assert parse.parse("{:8x}", "0xff")[0] == 0xFF
+    # a width is only a minimum for format(), so a value wider than the width
+    # has to keep parsing: format(256, "02x") is "100" and format(300, "08b")
+    # is nine digits long
+    for type_, value, width in (("x", 256, 2), ("b", 300, 8), ("o", 4096, 3)):
+        string = format(value, "0%d%s" % (width, type_))
+        assert len(string) > width, string
+        assert parse.parse("{:0%d%s}" % (width, type_), string)[0] == value
